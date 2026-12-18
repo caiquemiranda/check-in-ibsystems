@@ -1,0 +1,39 @@
+name: Funcionalidade
+description: Proposta de nova funcionalidade ou melhoria
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto
+      description: Problema ou necessidade que motiva a funcionalidade.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposta
+      description: Comportamento esperado.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critérios de aceite
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      multiple: true
+      options:
+        - API
+        - Painel administrativo
+        - Aplicativo móvel
+        - Infraestrutura
+        - Documentação
+    validations:
+      required: true

@@ -39,6 +39,8 @@ O registro deve ser simples para o funcionário. Segurança, auditoria, conformi
 - [Conformidade com a Portaria 671/2021](docs/compliance/portaria-671.md)
 - [LGPD e privacidade](docs/compliance/lgpd.md)
 - [Roadmap](docs/roadmap.md)
+- [Como contribuir](CONTRIBUTING.md)
+- [Política de segurança](SECURITY.md)
 
 ## Licença
 
