@@ -3,6 +3,7 @@ package br.com.ibsystems.checkin.auth;
 import br.com.ibsystems.checkin.shared.validation.Cpf;
 import java.time.Clock;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,6 +81,22 @@ public class AuthenticationService {
         refreshTokens
                 .findByTokenHash(TokenService.hash(rawRefreshToken))
                 .ifPresent(token -> refreshTokens.revokeFamily(token.getFamilyId(), clock.instant()));
+    }
+
+    @Transactional
+    public TokenPair changePassword(UUID userId, String currentPassword, String newPassword) {
+        var now = clock.instant();
+        var user = users.findById(userId).orElseThrow(InvalidCredentialsException::new);
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new InvalidCurrentPasswordException();
+        }
+        var violations = PasswordPolicy.violations(newPassword, user);
+        if (!violations.isEmpty()) {
+            throw new WeakPasswordException(violations);
+        }
+        user.changePassword(passwordEncoder.encode(newPassword), now);
+        refreshTokens.revokeAllForUser(user.getId(), now);
+        return tokens.issue(user);
     }
 
     private Optional<User> findByIdentifier(String identifier) {

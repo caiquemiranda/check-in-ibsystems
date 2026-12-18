@@ -44,10 +44,12 @@ O administrador inicial é criado apenas quando não existe nenhum usuário cada
 | `POST /api/v1/auth/refresh` | Emite novo par de tokens e invalida o token de renovação utilizado |
 | `POST /api/v1/auth/logout` | Revoga a sessão |
 | `GET /api/v1/auth/me` | Dados e perfis do usuário autenticado |
+| `POST /api/v1/auth/password` | Altera a senha e encerra as demais sessões |
 
 - Token de acesso JWT assinado com RS256, validade de 15 minutos.
 - Token de renovação opaco, armazenado apenas como hash SHA-256, validade de 30 dias e rotação a cada uso. A reutilização de um token já substituído revoga toda a sessão.
 - Bloqueio temporário de 15 minutos após 5 tentativas consecutivas sem sucesso.
+- Senhas com no mínimo 8 caracteres, letras e números, sem conter CPF ou matrícula.
 - Perfis `ADMIN`, `SUPERVISOR` e `EMPLOYEE`, verificados por `@PreAuthorize`.
 - Erros 401 e 403 retornados em `application/problem+json` com o campo `code`.
 
