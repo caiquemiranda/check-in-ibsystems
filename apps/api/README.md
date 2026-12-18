@@ -30,6 +30,11 @@ cd apps/api
 | `DATABASE_APP_PASSWORD` | `checkin_app` |
 | `DATABASE_MIGRATION_USER` | `checkin_migration` |
 | `DATABASE_MIGRATION_PASSWORD` | `checkin_migration` |
+| `CHECKIN_BOOTSTRAP_ADMIN_CPF` | CPF do administrador inicial |
+| `CHECKIN_BOOTSTRAP_ADMIN_NAME` | Nome do administrador inicial |
+| `CHECKIN_BOOTSTRAP_ADMIN_PASSWORD` | Senha do administrador inicial |
+
+O administrador inicial é criado apenas quando não existe nenhum usuário cadastrado.
 
 ## Testes e qualidade
 
