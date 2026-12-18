@@ -33,6 +33,7 @@ build/
 coverage/
 .turbo/
 *.tsbuildinfo
+*.local
 npm-debug.log*
 
 # Expo / React Native

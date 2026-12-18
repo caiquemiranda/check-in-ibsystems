@@ -44,7 +44,7 @@ Mudanças incompatíveis usam `!` após o escopo e descrevem o impacto no corpo 
 ## Padrões de código
 
 - Java: formatação verificada pelo Spotless no build.
-- TypeScript: ESLint e Prettier.
+- TypeScript: oxlint e Prettier.
 - Nomes de código, tabelas e commits em inglês; documentação e interface em português.
 - Código autoexplicativo; comentários apenas para regras de negócio ou legais não evidentes.
 
