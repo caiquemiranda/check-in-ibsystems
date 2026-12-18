@@ -2,16 +2,9 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "target": "es2023",
-    "lib": [
-      "ES2023",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "esnext",
-    "types": [
-      "vite/client",
-      "@testing-library/jest-dom/vitest"
-    ],
+    "types": ["vite/client", "@testing-library/jest-dom/vitest"],
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,
     "moduleResolution": "bundler",
@@ -27,15 +20,9 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@brand/*": [
-        "../../brand/*"
-      ]
+      "@/*": ["./src/*"],
+      "@brand/*": ["../../brand/*"]
     }
   },
-  "include": [
-    "src"
-  ]
+  "include": ["src"]
 }
