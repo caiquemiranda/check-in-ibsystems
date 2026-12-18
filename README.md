@@ -8,6 +8,10 @@
   Registro eletrônico de ponto (REP-P) para equipes técnicas em campo.
 </p>
 
+<p align="center">
+  <a href="https://github.com/caiquemiranda/check-in-ibsystems/actions/workflows/api.yml"><img src="https://github.com/caiquemiranda/check-in-ibsystems/actions/workflows/api.yml/badge.svg" alt="API"></a>
+</p>
+
 ---
 
 ## Visão geral
