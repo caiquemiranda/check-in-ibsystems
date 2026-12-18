@@ -1,0 +1,25 @@
+# Decisões de arquitetura
+
+Registros no formato ADR (Architecture Decision Record). Uma decisão aceita não é editada: quando mudar, um novo ADR a substitui.
+
+| ADR | Título | Situação |
+| --- | --- | --- |
+| [0001](0001-modular-monolith.md) | Monólito modular | Aceito |
+| [0002](0002-technology-stack.md) | Stack tecnológica | Aceito |
+| [0003](0003-monorepo.md) | Monorepo | Aceito |
+| [0004](0004-immutable-punches.md) | Marcações originais imutáveis | Aceito |
+| [0005](0005-location-contingency.md) | GPS obrigatório com contingência | Aceito |
+| [0006](0006-native-biometrics.md) | Biometria nativa do aparelho | Aceito |
+
+## Modelo
+
+```markdown
+# NNNN. Título
+
+- Situação: Proposto | Aceito | Substituído por NNNN
+- Data: AAAA-MM-DD
+
+## Contexto
+## Decisão
+## Consequências
+```

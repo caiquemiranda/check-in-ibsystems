@@ -32,6 +32,14 @@ O registro deve ser simples para o funcionário. Segurança, auditoria, conformi
 - Ocorrências suspeitas sinalizadas para análise, nunca bloqueadas silenciosamente.
 - Coleta mínima de dados pessoais, conforme a LGPD.
 
+## Documentação
+
+- [Especificação funcional](docs/specification/README.md)
+- [Decisões de arquitetura](docs/adr/README.md)
+- [Conformidade com a Portaria 671/2021](docs/compliance/portaria-671.md)
+- [LGPD e privacidade](docs/compliance/lgpd.md)
+- [Roadmap](docs/roadmap.md)
+
 ## Licença
 
 Distribuído sob a licença MIT. Consulte [LICENSE](LICENSE).
