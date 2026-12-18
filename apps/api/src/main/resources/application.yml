@@ -28,6 +28,35 @@ spring:
     problemdetails:
       enabled: true
 
+checkin:
+  version: '@project.version@'
+
+springdoc:
+  api-docs:
+    path: /api/docs
+  swagger-ui:
+    path: /api/docs/ui
+  paths-to-match: /api/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: Check-in IBSystems API
+    version: '@project.version@'
+
 server:
   shutdown: graceful
   error:
