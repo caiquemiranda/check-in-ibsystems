@@ -1,0 +1,64 @@
+spring:
+  application:
+    name: checkin-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/checkin}
+    username: ${DATABASE_APP_USER:checkin_app}
+    password: ${DATABASE_APP_PASSWORD:checkin_app}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: checkin
+        jdbc:
+          time_zone: UTC
+  flyway:
+    schemas: checkin
+    default-schema: checkin
+    user: ${DATABASE_MIGRATION_USER:checkin_migration}
+    password: ${DATABASE_MIGRATION_PASSWORD:checkin_migration}
+    placeholders:
+      app_role: ${DATABASE_APP_USER:checkin_app}
+  mvc:
+    problemdetails:
+      enabled: true
+
+checkin:
+  version: '@project.version@'
+
+springdoc:
+  api-docs:
+    path: /api/docs
+  swagger-ui:
+    path: /api/docs/ui
+  paths-to-match: /api/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: Check-in IBSystems API
+    version: '@project.version@'
+
+server:
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
