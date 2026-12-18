@@ -121,6 +121,12 @@ public class User {
         updatedAt = now;
     }
 
+    public void changePassword(String newPasswordHash, Instant now) {
+        passwordHash = newPasswordHash;
+        passwordChangedAt = now;
+        updatedAt = now;
+    }
+
     public void deactivate(Instant now) {
         status = UserStatus.INACTIVE;
         updatedAt = now;
