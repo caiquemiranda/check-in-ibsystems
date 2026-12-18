@@ -36,6 +36,34 @@ cd apps/api
 
 O administrador inicial é criado apenas quando não existe nenhum usuário cadastrado.
 
+## Autenticação
+
+| Rota | Descrição |
+| --- | --- |
+| `POST /api/v1/auth/login` | Autentica por CPF (com ou sem formatação) ou matrícula |
+| `POST /api/v1/auth/refresh` | Emite novo par de tokens e invalida o token de renovação utilizado |
+| `POST /api/v1/auth/logout` | Revoga a sessão |
+
+- Token de acesso JWT assinado com RS256, validade de 15 minutos.
+- Token de renovação opaco, armazenado apenas como hash SHA-256, validade de 30 dias e rotação a cada uso. A reutilização de um token já substituído revoga toda a sessão.
+- Bloqueio temporário de 15 minutos após 5 tentativas consecutivas sem sucesso.
+
+| Variável | Descrição |
+| --- | --- |
+| `CHECKIN_SECURITY_JWT_PRIVATE_KEY` | Chave privada RSA em PKCS#8 PEM, ex.: `file:/run/secrets/jwt.key` |
+| `CHECKIN_SECURITY_JWT_PUBLIC_KEY` | Chave pública RSA em X.509 PEM |
+| `CHECKIN_SECURITY_JWT_ACCESS_TOKEN_TTL` | Validade do token de acesso |
+| `CHECKIN_SECURITY_JWT_REFRESH_TOKEN_TTL` | Validade do token de renovação |
+| `CHECKIN_SECURITY_LOGIN_MAX_ATTEMPTS` | Tentativas antes do bloqueio |
+| `CHECKIN_SECURITY_LOGIN_LOCK_DURATION` | Duração do bloqueio |
+
+Sem chaves configuradas, a API gera um par efêmero a cada inicialização, adequado apenas para desenvolvimento.
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt.key
+openssl pkey -in jwt.key -pubout -out jwt.pub
+```
+
 ## Testes e qualidade
 
 ```bash
