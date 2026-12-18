@@ -17,6 +17,13 @@ spring:
         default_schema: checkin
         jdbc:
           time_zone: UTC
+  flyway:
+    schemas: checkin
+    default-schema: checkin
+    user: ${DATABASE_MIGRATION_USER:checkin_migration}
+    password: ${DATABASE_MIGRATION_PASSWORD:checkin_migration}
+    placeholders:
+      app_role: ${DATABASE_APP_USER:checkin_app}
   mvc:
     problemdetails:
       enabled: true
