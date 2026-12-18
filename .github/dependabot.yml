@@ -20,3 +20,17 @@ updates:
     labels: ["type: ci"]
     commit-message:
       prefix: ci
+
+  - package-ecosystem: npm
+    directory: /apps/admin
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["type: chore", "area: admin"]
+    commit-message:
+      prefix: chore(admin)
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react*"]
+      tooling:
+        patterns: ["vite", "vitest", "@vitejs/*", "tailwindcss", "@tailwindcss/*", "prettier*", "oxlint"]

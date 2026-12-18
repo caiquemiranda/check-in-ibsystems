@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/caiquemiranda/check-in-ibsystems/actions/workflows/api.yml"><img src="https://github.com/caiquemiranda/check-in-ibsystems/actions/workflows/api.yml/badge.svg" alt="API"></a>
+  <a href="https://github.com/caiquemiranda/check-in-ibsystems/actions/workflows/admin.yml"><img src="https://github.com/caiquemiranda/check-in-ibsystems/actions/workflows/admin.yml/badge.svg" alt="Admin"></a>
 </p>
 
 ---

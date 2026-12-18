@@ -4,13 +4,13 @@ Aplicação web do Check-in IBSystems para gestão de funcionários, locais, jor
 
 ## Stack
 
-| Item | Tecnologia |
-| --- | --- |
-| Build | Vite |
-| Interface | React e TypeScript |
-| Estilo | Tailwind CSS e shadcn/ui |
-| Testes | Vitest, Testing Library e happy-dom |
-| Qualidade | oxlint e Prettier |
+| Item      | Tecnologia                          |
+| --------- | ----------------------------------- |
+| Build     | Vite                                |
+| Interface | React e TypeScript                  |
+| Estilo    | Tailwind CSS e shadcn/ui            |
+| Testes    | Vitest, Testing Library e happy-dom |
+| Qualidade | oxlint e Prettier                   |
 
 ## Requisitos
 
@@ -26,13 +26,13 @@ npm run dev
 
 ## Scripts
 
-| Script | Descrição |
-| --- | --- |
-| `npm run dev` | Servidor de desenvolvimento |
-| `npm run build` | Verificação de tipos e build de produção |
-| `npm test` | Testes |
-| `npm run lint` | Análise estática |
-| `npm run format` | Formatação |
+| Script           | Descrição                                |
+| ---------------- | ---------------------------------------- |
+| `npm run dev`    | Servidor de desenvolvimento              |
+| `npm run build`  | Verificação de tipos e build de produção |
+| `npm test`       | Testes                                   |
+| `npm run lint`   | Análise estática                         |
+| `npm run format` | Formatação                               |
 
 ## Estrutura
 
