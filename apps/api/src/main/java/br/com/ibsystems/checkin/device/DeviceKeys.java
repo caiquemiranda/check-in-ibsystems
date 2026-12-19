@@ -3,6 +3,7 @@ package br.com.ibsystems.checkin.device;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.PublicKey;
+import java.security.Signature;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -31,6 +32,20 @@ final class DeviceKeys {
             return KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(encoded));
         } catch (GeneralSecurityException e) {
             throw new InvalidDeviceKeyException();
+        }
+    }
+
+    static boolean verify(String publicKey, byte[] message, String signature) {
+        if (signature == null || signature.isBlank()) {
+            return false;
+        }
+        try {
+            var verifier = Signature.getInstance("Ed25519");
+            verifier.initVerify(parse(publicKey));
+            verifier.update(message);
+            return verifier.verify(Base64.getDecoder().decode(signature));
+        } catch (GeneralSecurityException | IllegalArgumentException | InvalidDeviceKeyException e) {
+            return false;
         }
     }
 
