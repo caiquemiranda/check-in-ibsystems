@@ -2,7 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Crypto from 'expo-crypto'
 import { useApi } from '@/lib/api/api-context'
 import type { components } from '@/lib/api/schema'
+import { trustedClock } from '@/lib/clock/trusted-clock'
+import { loadDeviceIdentity } from '@/lib/device/identity'
 import type { CapturedLocation } from './location'
+import { signPunch, type SignedFields } from './signature'
 
 export type Punch = components['schemas']['PunchView']
 
@@ -43,25 +46,33 @@ export function useRegisterPunch() {
     mutationFn: async ({ deviceId, location }: RegisterPunchInput): Promise<Punch> => {
       const eventId = Crypto.randomUUID()
       const capturedAt = new Date().toISOString()
+      const trustedTime = trustedClock.now()?.toISOString()
       const captured = await location()
+      const fields: SignedFields = {
+        eventId,
+        deviceId,
+        capturedAt,
+        ...(trustedTime ? { trustedTime } : {}),
+        offline: false,
+        locationStatus: captured.status,
+        mockLocation: captured.mocked,
+        ...(captured.status === 'GRANTED'
+          ? {
+              latitude: captured.latitude,
+              longitude: captured.longitude,
+              accuracyMeters: captured.accuracyMeters,
+            }
+          : {}),
+      }
+      const identity = await loadDeviceIdentity()
+      const body = {
+        ...fields,
+        locationStatus: captured.status,
+        signature: signPunch(fields, identity.secretKey),
+      }
       let result
       try {
-        result = await api.POST('/api/v1/punches', {
-          body: {
-            eventId,
-            deviceId,
-            capturedAt,
-            locationStatus: captured.status,
-            mockLocation: captured.mocked,
-            ...(captured.status === 'GRANTED'
-              ? {
-                  latitude: captured.latitude,
-                  longitude: captured.longitude,
-                  accuracyMeters: captured.accuracyMeters,
-                }
-              : {}),
-          },
-        })
+        result = await api.POST('/api/v1/punches', { body })
       } catch {
         throw new PunchError(
           'Sem conexão com o servidor. A marcação não foi registrada; tente novamente.',

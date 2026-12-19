@@ -1,6 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import * as Location from 'expo-location'
+import { ed25519 } from '@noble/curves/ed25519.js'
 import HomeScreen from '@/app/(app)/index'
+import { canonicalPunch } from '@/features/punch/signature'
+import { trustedClock } from '@/lib/clock/trusted-clock'
+import { fromBase64 } from '@/lib/device/base64'
 import ProfileScreen from '@/app/(app)/profile'
 import { employee, json, renderWithAuth, signedInRoutes } from '@/test/render'
 
@@ -65,6 +69,7 @@ describe('HomeScreen', () => {
 
   afterEach(() => {
     jest.useRealTimers()
+    trustedClock.reset()
   })
 
   it('greets the employee and shows the device and last punch', async () => {
@@ -105,7 +110,8 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Dentro do local · 55 m')).toBeOnTheScreen()
 
     const sent = options.requests().find((request) => request.url.endsWith('/punches'))!
-    expect(await sent.json()).toMatchObject({
+    const body = await sent.json()
+    expect(body).toMatchObject({
       eventId: '0d6c3f9e-1111-4222-8333-444455556666',
       deviceId: 'd1',
       locationStatus: 'GRANTED',
@@ -113,11 +119,37 @@ describe('HomeScreen', () => {
       longitude: -38.4321,
       accuracyMeters: 14,
       mockLocation: false,
+      offline: false,
     })
+    const { signature, ...signed } = body
+    expect(
+      ed25519.verify(
+        fromBase64(signature),
+        new TextEncoder().encode(canonicalPunch(signed)),
+        ed25519.getPublicKey(new Uint8Array(32)),
+      ),
+    ).toBe(true)
 
     await fireEvent.press(screen.getByRole('button', { name: 'Concluir' }))
     await waitFor(() => expect(screen.queryByText('Ponto registrado')).not.toBeOnTheScreen())
     expect(await screen.findByText('Hoje às 07:58:32')).toBeOnTheScreen()
+  })
+
+  it('sends the calibrated server time with the punch', async () => {
+    trustedClock.calibrate('2026-12-17T10:50:00.000Z', performance.now(), performance.now())
+    const options = signedInRoutes({
+      'POST /api/v1/devices': () => json(device),
+      'GET /api/v1/punches/mine': () => json([]),
+      'POST /api/v1/punches': () => json(punch, 201),
+    })
+    await renderWithAuth(<HomeScreen />, options)
+
+    await screen.findByText('Confirmado')
+    await fireEvent.press(screen.getByRole('button', { name: 'REGISTRAR PONTO' }))
+    await screen.findByText('Ponto registrado')
+
+    const sent = options.requests().find((request) => request.url.endsWith('/punches'))!
+    expect((await sent.json()).trustedTime).toMatch(/^2026-12-17T10:50:/)
   })
 
   it('registers without location when permission is denied and explains the flag', async () => {
