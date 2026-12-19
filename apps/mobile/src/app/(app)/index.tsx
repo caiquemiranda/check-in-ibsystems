@@ -1,24 +1,80 @@
-import { StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { useNetworkState } from 'expo-network'
+import { Image, StyleSheet, Text, View } from 'react-native'
 import { Button } from '@/components/button'
+import { Card } from '@/components/card'
+import { Screen } from '@/components/screen'
+import { StatusRow } from '@/components/status-row'
 import { useAuth } from '@/features/auth/auth-context'
+import { useNow } from '@/hooks/use-now'
+import { firstName, formatClock, formatLongDate, greeting } from '@/lib/format'
 import { colors, spacing, typography } from '@/theme'
 
 export default function HomeScreen() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
+  const now = useNow()
+  const network = useNetworkState()
+  const online = network.isInternetReachable ?? network.isConnected ?? true
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.content}>
-        <Text style={styles.title}>Olá, {user?.name?.split(' ')[0]}!</Text>
-        <Button title="Sair" variant="secondary" onPress={() => void logout()} />
+    <Screen>
+      <View style={styles.header}>
+        <Image
+          source={require('../../../assets/logo.png')}
+          style={styles.logo}
+          resizeMode="contain"
+          accessibilityLabel="IBSystems"
+        />
+        <Text style={styles.greeting} accessibilityRole="header">
+          {greeting(now.getHours())}, {firstName(user?.name)}!
+        </Text>
+        <Text style={styles.date}>{formatLongDate(now)}</Text>
       </View>
-    </SafeAreaView>
+
+      <Card style={styles.clockCard}>
+        <Text
+          style={styles.clock}
+          accessibilityLabel={`Horário atual ${formatClock(now)}`}
+          accessibilityRole="timer"
+        >
+          {formatClock(now)}
+        </Text>
+        <View style={styles.divider} />
+        <StatusRow
+          label="Conexão"
+          value={online ? 'Online' : 'Sem conexão'}
+          tone={online ? 'success' : 'warning'}
+        />
+        <StatusRow label="Localização" value="Verificada ao registrar" />
+      </Card>
+
+      <View style={styles.action}>
+        <Button title="REGISTRAR PONTO" size="large" disabled />
+        <Text style={styles.hint}>O registro de ponto será habilitado na próxima versão.</Text>
+      </View>
+
+      <Card>
+        <StatusRow label="Última marcação" value="Nenhuma marcação" />
+        <StatusRow label="Sincronização" value="Nenhum registro pendente" tone="success" />
+      </Card>
+    </Screen>
   )
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { flex: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.lg },
-  title: { ...typography.title, color: colors.text, textAlign: 'center' },
+  header: { gap: spacing.xs },
+  logo: { width: 120, height: 24, marginBottom: spacing.md },
+  greeting: { ...typography.title, color: colors.text },
+  date: { ...typography.subtitle, color: colors.textMuted },
+  clockCard: { alignItems: 'stretch' },
+  clock: {
+    fontSize: 48,
+    fontWeight: '700',
+    color: colors.text,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: 1,
+  },
+  divider: { height: 1, backgroundColor: colors.border },
+  action: { gap: spacing.sm },
+  hint: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
 })
