@@ -2,18 +2,52 @@ import { useNetworkState } from 'expo-network'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { Button } from '@/components/button'
 import { Card } from '@/components/card'
+import { Notice } from '@/components/notice'
 import { Screen } from '@/components/screen'
 import { StatusRow } from '@/components/status-row'
 import { useAuth } from '@/features/auth/auth-context'
+import { type RegisteredDevice, useDevice } from '@/features/device/use-device'
+import { captureLocation } from '@/features/punch/location'
+import { PunchConfirmation } from '@/features/punch/punch-confirmation'
+import { locationSummary } from '@/features/punch/punch-status'
+import { useMyPunches, useRegisterPunch } from '@/features/punch/queries'
 import { useNow } from '@/hooks/use-now'
-import { firstName, formatClock, formatLongDate, greeting } from '@/lib/format'
+import {
+  firstName,
+  formatClock,
+  formatLongDate,
+  greeting,
+  punchDayLabel,
+  punchTime,
+} from '@/lib/format'
 import { colors, spacing, typography } from '@/theme'
+
+function deviceStatus(device: RegisteredDevice | undefined, failed: boolean) {
+  if (failed) return { value: 'Não vinculado', tone: 'warning' as const }
+  if (!device) return { value: 'Verificando…', tone: 'neutral' as const }
+  if (device.status === 'ACTIVE') return { value: 'Confirmado', tone: 'success' as const }
+  if (device.status === 'PENDING')
+    return { value: 'Aguardando confirmação', tone: 'warning' as const }
+  return { value: 'Revogado', tone: 'warning' as const }
+}
 
 export default function HomeScreen() {
   const { user } = useAuth()
   const now = useNow()
   const network = useNetworkState()
   const online = network.isInternetReachable ?? network.isConnected ?? true
+  const device = useDevice()
+  const punches = useMyPunches()
+  const register = useRegisterPunch()
+
+  const lastPunch = punches.data?.[0]
+  const revoked = device.data?.status === 'REVOKED'
+  const deviceInfo = deviceStatus(device.data, device.isError)
+
+  function registerPunch() {
+    if (!device.data?.id || register.isPending) return
+    register.mutate({ deviceId: device.data.id, location: captureLocation })
+  }
 
   return (
     <Screen>
@@ -44,18 +78,69 @@ export default function HomeScreen() {
           value={online ? 'Online' : 'Sem conexão'}
           tone={online ? 'success' : 'warning'}
         />
-        <StatusRow label="Localização" value="Verificada ao registrar" />
+        <StatusRow label="Aparelho" value={deviceInfo.value} tone={deviceInfo.tone} />
+        <StatusRow label="Localização" value="Capturada ao registrar" />
       </Card>
 
+      {device.data?.status === 'PENDING' && (
+        <Notice
+          tone="warning"
+          title="Aparelho aguardando confirmação"
+          message="Você pode registrar o ponto normalmente. As marcações deste aparelho ficam sinalizadas até o administrador confirmar o vínculo."
+        />
+      )}
+      {revoked && (
+        <Notice
+          tone="danger"
+          title="Aparelho revogado"
+          message="Este aparelho não pode mais registrar o ponto. Procure o administrador."
+        />
+      )}
+      {device.isError && (
+        <Notice
+          tone="danger"
+          message="Não foi possível vincular este aparelho. Verifique a conexão e tente novamente."
+        />
+      )}
+      {register.isError && <Notice tone="danger" message={register.error.message} />}
+
       <View style={styles.action}>
-        <Button title="REGISTRAR PONTO" size="large" disabled />
-        <Text style={styles.hint}>O registro de ponto será habilitado na próxima versão.</Text>
+        <Button
+          title={register.isPending ? 'REGISTRANDO…' : 'REGISTRAR PONTO'}
+          size="large"
+          loading={register.isPending}
+          disabled={!device.data || revoked}
+          onPress={registerPunch}
+        />
+        {device.isError && (
+          <Button
+            title="Tentar novamente"
+            variant="secondary"
+            onPress={() => void device.refetch()}
+          />
+        )}
       </View>
 
       <Card>
-        <StatusRow label="Última marcação" value="Nenhuma marcação" />
+        <StatusRow
+          label="Última marcação"
+          value={
+            lastPunch?.localDateTime
+              ? `${punchDayLabel(lastPunch.localDateTime, now)} às ${punchTime(lastPunch.localDateTime)}`
+              : 'Nenhuma marcação'
+          }
+        />
+        {lastPunch && (
+          <StatusRow
+            label="Local"
+            value={locationSummary(lastPunch).label}
+            tone={locationSummary(lastPunch).tone}
+          />
+        )}
         <StatusRow label="Sincronização" value="Nenhum registro pendente" tone="success" />
       </Card>
+
+      <PunchConfirmation punch={register.data} onClose={() => register.reset()} />
     </Screen>
   )
 }
@@ -76,5 +161,4 @@ const styles = StyleSheet.create({
   },
   divider: { height: 1, backgroundColor: colors.border },
   action: { gap: spacing.sm },
-  hint: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
 })
