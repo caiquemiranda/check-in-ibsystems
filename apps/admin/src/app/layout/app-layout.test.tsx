@@ -45,10 +45,10 @@ describe('AppLayout', () => {
   it('shows planned modules with their delivery', async () => {
     const { user } = await signIn('/')
 
-    await user.click(await screen.findByRole('link', { name: 'Funcionários' }))
+    await user.click(await screen.findByRole('link', { name: 'Jornadas' }))
 
-    expect(await screen.findByRole('heading', { name: 'Funcionários' })).toBeInTheDocument()
-    expect(screen.getByText('Entrega M5')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Jornadas' })).toBeInTheDocument()
+    expect(screen.getByText('Entrega M9')).toBeInTheDocument()
   })
 
   it('shows a not found page for unknown paths', async () => {
