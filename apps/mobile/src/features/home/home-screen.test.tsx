@@ -2,9 +2,11 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import * as Location from 'expo-location'
 import { ed25519 } from '@noble/curves/ed25519.js'
 import HomeScreen from '@/app/(app)/index'
+import { deviceCache } from '@/features/device/use-device'
 import { canonicalPunch } from '@/features/punch/signature'
 import { trustedClock } from '@/lib/clock/trusted-clock'
 import { fromBase64 } from '@/lib/device/base64'
+import { secureValue } from '@/lib/storage/secure-value'
 import ProfileScreen from '@/app/(app)/profile'
 import { employee, json, renderWithAuth, signedInRoutes } from '@/test/render'
 
@@ -239,6 +241,21 @@ describe('HomeScreen', () => {
 })
 
 describe('ProfileScreen', () => {
+  it('opens offline with the saved profile and device', async () => {
+    await secureValue('checkin.profile').write(JSON.stringify(employee))
+    await deviceCache(employee.id).write(JSON.stringify(device))
+    await renderWithAuth(<HomeScreen />, {
+      storedRefreshToken: 'refresh-0',
+      responses: (fetchMock) =>
+        fetchMock.mockRejectedValue(new TypeError('Network request failed')),
+    })
+
+    expect(await screen.findByText('Modo offline')).toBeOnTheScreen()
+    expect(await screen.findByText('Confirmado')).toBeOnTheScreen()
+    expect(screen.getByText('Sem conexão')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'REGISTRAR PONTO' })).toBeEnabled()
+  })
+
   it('shows employee data with a masked cpf', async () => {
     await renderWithAuth(<ProfileScreen />, signedInRoutes({}))
 

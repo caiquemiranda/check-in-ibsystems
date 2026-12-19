@@ -32,10 +32,10 @@ function deviceStatus(device: RegisteredDevice | undefined, failed: boolean) {
 }
 
 export default function HomeScreen() {
-  const { user } = useAuth()
+  const { user, offline } = useAuth()
   const now = useNow()
   const network = useNetworkState()
-  const online = network.isInternetReachable ?? network.isConnected ?? true
+  const online = !offline && (network.isInternetReachable ?? network.isConnected ?? true)
   const device = useDevice()
   const punches = useMyPunches()
   const register = useRegisterPunch()
@@ -82,6 +82,13 @@ export default function HomeScreen() {
         <StatusRow label="Localização" value="Capturada ao registrar" />
       </Card>
 
+      {offline && (
+        <Notice
+          tone="warning"
+          title="Modo offline"
+          message="Sem conexão com o servidor. Seus dados e o vínculo do aparelho foram carregados deste aparelho."
+        />
+      )}
       {device.data?.status === 'PENDING' && (
         <Notice
           tone="warning"
