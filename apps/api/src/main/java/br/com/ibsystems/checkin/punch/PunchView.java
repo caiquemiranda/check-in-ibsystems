@@ -32,6 +32,9 @@ record PunchView(
         Integer radiusMeters,
         BigDecimal distanceMeters,
         Boolean insideGeofence,
+        boolean offline,
+        Instant trustedTime,
+        boolean signatureValid,
         List<PunchFlag> flags,
         String previousHash,
         String hash) {
@@ -61,6 +64,9 @@ record PunchView(
                 workplace == null ? null : workplace.radiusMeters(),
                 punch.getDistanceMeters(),
                 punch.getInsideGeofence(),
+                punch.isOffline(),
+                punch.getTrustedTime(),
+                punch.isSignatureValid(),
                 punch.getFlags().stream().sorted().toList(),
                 punch.getPreviousHash(),
                 punch.getHash());

@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -104,7 +105,10 @@ class PunchController {
             @DecimalMin("-180") @DecimalMax("180") Double longitude,
             @PositiveOrZero Double accuracyMeters,
             @NotNull LocationStatus locationStatus,
-            Boolean mockLocation) {
+            Boolean mockLocation,
+            Boolean offline,
+            Instant trustedTime,
+            @Size(max = 128) String signature) {
 
         PunchCommand toCommand() {
             return new PunchCommand(
@@ -115,7 +119,10 @@ class PunchController {
                     longitude,
                     accuracyMeters,
                     locationStatus,
-                    Boolean.TRUE.equals(mockLocation));
+                    Boolean.TRUE.equals(mockLocation),
+                    Boolean.TRUE.equals(offline),
+                    trustedTime,
+                    signature);
         }
     }
 }
