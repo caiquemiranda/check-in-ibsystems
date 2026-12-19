@@ -30,6 +30,12 @@ export const routes: RouteObject[] = [
               Component: (await import('@/features/employees/employees-page')).EmployeesPage,
             }),
           },
+          {
+            path: 'locais',
+            lazy: async () => ({
+              Component: (await import('@/features/locations/locations-page')).LocationsPage,
+            }),
+          },
           ...plannedItems.map((item) => ({
             path: item.path,
             lazy: async () => {
