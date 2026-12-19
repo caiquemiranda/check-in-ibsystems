@@ -37,7 +37,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
         }
-      ]
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O Check-in IBSystems usa sua localização somente no momento em que você registra o ponto."
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true
