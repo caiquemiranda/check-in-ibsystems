@@ -13,6 +13,7 @@ Registros no formato ADR (Architecture Decision Record). Uma decisão aceita nã
 | [0007](0007-web-session-storage.md) | Armazenamento de sessão no painel web | Aceito |
 | [0008](0008-device-binding.md) | Vínculo do aparelho do funcionário | Aceito |
 | [0009](0009-offline-punch-storage.md) | Armazenamento local das marcações offline | Aceito |
+| [0010](0010-identity-confirmation.md) | Confirmação de identidade antes do registro | Aceito |
 
 ## Modelo
 
