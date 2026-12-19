@@ -1,4 +1,5 @@
 import {
+  Building2Icon,
   CalendarClockIcon,
   ClipboardCheckIcon,
   FileBarChartIcon,
@@ -35,6 +36,7 @@ export const navigation: NavigationGroup[] = [
   {
     label: 'Cadastros',
     items: [
+      { title: 'Empresas', path: '/empresas', icon: Building2Icon },
       { title: 'Funcionários', path: '/funcionarios', icon: UsersIcon, milestone: 'M5' },
       { title: 'Clientes e locais', path: '/locais', icon: MapPinIcon, milestone: 'M5' },
       { title: 'Jornadas', path: '/jornadas', icon: CalendarClockIcon, milestone: 'M9' },

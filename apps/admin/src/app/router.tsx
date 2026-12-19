@@ -18,6 +18,12 @@ export const routes: RouteObject[] = [
               Component: (await import('@/features/dashboard/dashboard-page')).DashboardPage,
             }),
           },
+          {
+            path: 'empresas',
+            lazy: async () => ({
+              Component: (await import('@/features/companies/companies-page')).CompaniesPage,
+            }),
+          },
           ...plannedItems.map((item) => ({
             path: item.path,
             lazy: async () => {
