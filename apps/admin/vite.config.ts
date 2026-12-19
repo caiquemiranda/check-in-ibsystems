@@ -1,19 +1,25 @@
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  server: {
-    fs: {
-      allow: ['.', '../../brand'],
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, import.meta.dirname, 'CHECKIN_')
+  return {
+    plugins: [react(), tailwindcss()],
+    server: {
+      fs: {
+        allow: ['.', '../../brand'],
+      },
+      proxy: {
+        '/api': env.CHECKIN_API_URL ?? 'http://localhost:8080',
+      },
     },
-  },
-  resolve: {
-    alias: {
-      '@': path.resolve(import.meta.dirname, 'src'),
-      '@brand': path.resolve(import.meta.dirname, '../../brand'),
+    resolve: {
+      alias: {
+        '@': path.resolve(import.meta.dirname, 'src'),
+        '@brand': path.resolve(import.meta.dirname, '../../brand'),
+      },
     },
-  },
+  }
 })
