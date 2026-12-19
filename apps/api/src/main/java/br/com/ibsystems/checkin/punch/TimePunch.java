@@ -73,6 +73,17 @@ class TimePunch {
     @Column(name = "inside_geofence")
     private Boolean insideGeofence;
 
+    @Column(nullable = false)
+    private boolean offline;
+
+    @Column(name = "trusted_time")
+    private Instant trustedTime;
+
+    private String signature;
+
+    @Column(name = "signature_valid", nullable = false)
+    private boolean signatureValid;
+
     @Convert(converter = PunchFlagsConverter.class)
     @Column(nullable = false)
     private Set<PunchFlag> flags;
@@ -107,6 +118,10 @@ class TimePunch {
         this.workLocationId = record.workLocationId();
         this.distanceMeters = record.distanceMeters();
         this.insideGeofence = record.insideGeofence();
+        this.offline = record.offline();
+        this.trustedTime = record.trustedTime();
+        this.signature = record.signature();
+        this.signatureValid = record.signatureValid();
         this.flags = record.flags().isEmpty() ? EnumSet.noneOf(PunchFlag.class) : EnumSet.copyOf(record.flags());
         this.flagged = !this.flags.isEmpty();
         this.previousHash = previousHash;
@@ -185,6 +200,22 @@ class TimePunch {
         return insideGeofence;
     }
 
+    boolean isOffline() {
+        return offline;
+    }
+
+    Instant getTrustedTime() {
+        return trustedTime;
+    }
+
+    String getSignature() {
+        return signature;
+    }
+
+    boolean isSignatureValid() {
+        return signatureValid;
+    }
+
     Set<PunchFlag> getFlags() {
         return flags;
     }
@@ -214,5 +245,9 @@ class TimePunch {
             UUID workLocationId,
             BigDecimal distanceMeters,
             Boolean insideGeofence,
+            boolean offline,
+            Instant trustedTime,
+            String signature,
+            boolean signatureValid,
             Set<PunchFlag> flags) {}
 }

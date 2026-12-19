@@ -110,6 +110,14 @@ class DeviceService implements DeviceRegistry {
                         device.getCreatedAt()));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public boolean verifySignature(UUID deviceId, byte[] message, String signature) {
+        return devices.findById(deviceId)
+                .map(device -> DeviceKeys.verify(device.getPublicKey(), message, signature))
+                .orElse(false);
+    }
+
     private Device get(UUID id) {
         return devices.findById(id).orElseThrow(() -> new ResourceNotFoundException("Aparelho não encontrado."));
     }

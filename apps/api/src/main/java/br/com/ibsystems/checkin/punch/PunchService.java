@@ -26,6 +26,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,6 +38,7 @@ class PunchService {
 
     static final BigDecimal LOW_ACCURACY_METERS = BigDecimal.valueOf(100);
     static final Duration CLOCK_TOLERANCE = Duration.ofMinutes(5);
+    static final Duration FUTURE_TOLERANCE = Duration.ofSeconds(30);
     static final int MAX_RANGE_DAYS = 93;
 
     private final TimePunchRepository punches;
@@ -91,8 +93,12 @@ class PunchService {
             return new Recorded(existing.get(), false);
         }
 
+        var flags = EnumSet.noneOf(PunchFlag.class);
         var receivedAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
-        var punchedAt = receivedAt.truncatedTo(ChronoUnit.SECONDS);
+        var capturedAt = command.capturedAt().truncatedTo(ChronoUnit.MICROS);
+        var trustedTime =
+                command.trustedTime() == null ? null : command.trustedTime().truncatedTo(ChronoUnit.MICROS);
+        var punchedAt = eventTime(command.offline(), capturedAt, trustedTime, receivedAt, flags);
         var zone = ZoneId.of(establishment.timeZone());
         var localDateTime = LocalDateTime.ofInstant(punchedAt, zone);
 
@@ -107,7 +113,6 @@ class PunchService {
                         hasPoint ? new Coordinates(latitude.doubleValue(), longitude.doubleValue()) : null)
                 .orElse(null);
 
-        var flags = EnumSet.noneOf(PunchFlag.class);
         if (!hasPoint) {
             flags.add(PunchFlag.NO_LOCATION);
         }
@@ -125,9 +130,9 @@ class PunchService {
         if (device.status() == DeviceStatus.PENDING) {
             flags.add(PunchFlag.UNVERIFIED_DEVICE);
         }
-        var capturedAt = command.capturedAt().truncatedTo(ChronoUnit.MICROS);
-        if (Duration.between(capturedAt, receivedAt).abs().compareTo(CLOCK_TOLERANCE) > 0) {
-            flags.add(PunchFlag.CLOCK_DIVERGENCE);
+        var signatureValid = devices.verifySignature(device.id(), PunchSignature.message(command), command.signature());
+        if (!signatureValid) {
+            flags.add(PunchFlag.INVALID_SIGNATURE);
         }
 
         var record = new PunchRecord(
@@ -149,10 +154,37 @@ class PunchService {
                         ? null
                         : scale(BigDecimal.valueOf(workplace.distanceMeters()), 1),
                 workplace == null ? null : workplace.inside(),
+                command.offline(),
+                trustedTime,
+                command.signature(),
+                signatureValid,
                 flags);
         var punch = punches.save(new TimePunch(record, sequence.next(), sequence.lastHash()));
         sequence.advance(punch.getNsr(), punch.getHash());
         return new Recorded(punch, true);
+    }
+
+    private static Instant eventTime(
+            boolean offline, Instant capturedAt, Instant trustedTime, Instant receivedAt, Set<PunchFlag> flags) {
+        if (!offline) {
+            if (Duration.between(capturedAt, receivedAt).abs().compareTo(CLOCK_TOLERANCE) > 0) {
+                flags.add(PunchFlag.CLOCK_DIVERGENCE);
+            }
+            return receivedAt.truncatedTo(ChronoUnit.SECONDS);
+        }
+        flags.add(PunchFlag.OFFLINE);
+        Instant reference = trustedTime;
+        if (reference == null) {
+            flags.add(PunchFlag.CLOCK_UNTRUSTED);
+            reference = capturedAt;
+        } else if (Duration.between(capturedAt, trustedTime).abs().compareTo(CLOCK_TOLERANCE) > 0) {
+            flags.add(PunchFlag.CLOCK_DIVERGENCE);
+        }
+        if (reference.isAfter(receivedAt.plus(FUTURE_TOLERANCE))) {
+            flags.add(PunchFlag.CLOCK_DIVERGENCE);
+            reference = receivedAt;
+        }
+        return reference.truncatedTo(ChronoUnit.SECONDS);
     }
 
     @Transactional(readOnly = true)
@@ -236,7 +268,10 @@ class PunchService {
             Double longitude,
             Double accuracyMeters,
             LocationStatus locationStatus,
-            boolean mockLocation) {}
+            boolean mockLocation,
+            boolean offline,
+            Instant trustedTime,
+            String signature) {}
 
     record PunchFilter(
             LocalDate from,
