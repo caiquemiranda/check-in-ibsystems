@@ -12,6 +12,7 @@ import br.com.ibsystems.checkin.punch.TimePunch.PunchRecord;
 import br.com.ibsystems.checkin.shared.domain.ActivityStatus;
 import br.com.ibsystems.checkin.shared.web.BusinessRuleException;
 import br.com.ibsystems.checkin.shared.web.ResourceNotFoundException;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -48,6 +49,7 @@ class PunchService {
     private final DeviceRegistry devices;
     private final WorkplaceLocator workplaces;
     private final Clock clock;
+    private final EntityManager entityManager;
 
     PunchService(
             TimePunchRepository punches,
@@ -56,7 +58,8 @@ class PunchService {
             EstablishmentDirectory establishments,
             DeviceRegistry devices,
             WorkplaceLocator workplaces,
-            Clock clock) {
+            Clock clock,
+            EntityManager entityManager) {
         this.punches = punches;
         this.sequences = sequences;
         this.employees = employees;
@@ -64,6 +67,7 @@ class PunchService {
         this.devices = devices;
         this.workplaces = workplaces;
         this.clock = clock;
+        this.entityManager = entityManager;
     }
 
     @Transactional
@@ -130,6 +134,12 @@ class PunchService {
         if (device.status() == DeviceStatus.PENDING) {
             flags.add(PunchFlag.UNVERIFIED_DEVICE);
         }
+        if (devices.isRecentReplacement(device.id(), receivedAt)) {
+            flags.add(PunchFlag.NEW_DEVICE);
+        }
+        if (hasPoint && travelledImprobably(employee.id(), latitude, longitude, punchedAt)) {
+            flags.add(PunchFlag.IMPROBABLE_TRAVEL);
+        }
         var signatureValid = devices.verifySignature(device.id(), PunchSignature.message(command), command.signature());
         if (!signatureValid) {
             flags.add(PunchFlag.INVALID_SIGNATURE);
@@ -159,9 +169,23 @@ class PunchService {
                 command.signature(),
                 signatureValid,
                 flags);
-        var punch = punches.save(new TimePunch(record, sequence.next(), sequence.lastHash()));
+        var punch = punches.saveAndFlush(new TimePunch(record, sequence.next(), sequence.lastHash()));
         sequence.advance(punch.getNsr(), punch.getHash());
-        return new Recorded(punch, true);
+        entityManager.detach(punch);
+        return new Recorded(punches.findById(punch.getId()).orElseThrow(), true);
+    }
+
+    private boolean travelledImprobably(UUID employeeId, BigDecimal latitude, BigDecimal longitude, Instant at) {
+        return punches.findFirstByEmployeeIdAndLatitudeIsNotNullAndPunchedAtLessThanEqualOrderByPunchedAtDescNsrDesc(
+                        employeeId, at)
+                .filter(previous -> Travel.improbable(
+                        previous.getLatitude(),
+                        previous.getLongitude(),
+                        previous.getPunchedAt(),
+                        latitude,
+                        longitude,
+                        at))
+                .isPresent();
     }
 
     private static Instant eventTime(
@@ -205,6 +229,7 @@ class PunchService {
                 filter.establishmentId(),
                 filter.workLocationId(),
                 filter.flaggedOnly(),
+                filter.minRisk(),
                 pageable);
         var views = describe(page.getContent()).iterator();
         return page.map(punch -> views.next());
@@ -279,7 +304,8 @@ class PunchService {
             UUID employeeId,
             UUID establishmentId,
             UUID workLocationId,
-            boolean flaggedOnly) {}
+            boolean flaggedOnly,
+            int minRisk) {}
 
     record Recorded(TimePunch punch, boolean created) {}
 }

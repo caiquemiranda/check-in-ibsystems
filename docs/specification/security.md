@@ -54,16 +54,21 @@ As evidências têm graus de confiança diferentes. Uma suspeita isolada não ge
 
 Mecanismo baseado em regras auditáveis, sem modelos estatísticos na primeira versão.
 
-| Ocorrência | Pontuação inicial |
-| --- | ---: |
-| GPS com baixa precisão | 10 |
-| Registro offline | 5 |
-| Fora do local previsto | 20 |
-| Aparelho recém-vinculado | 15 |
-| Horário inconsistente | 35 |
-| Indício de GPS simulado | 50 |
-| Integridade comprometida | 40 |
-| Deslocamento incompatível | 35 |
+| Ocorrência | Alertas da marcação | Pontuação inicial |
+| --- | --- | ---: |
+| GPS com baixa precisão | `LOW_ACCURACY`, `NO_LOCATION` | 10 |
+| Registro offline | `OFFLINE` | 5 |
+| Fora do local previsto | `OUTSIDE_GEOFENCE`, `NO_ASSIGNMENT` | 20 |
+| Aparelho recém-vinculado | `NEW_DEVICE`, `UNVERIFIED_DEVICE` | 15 |
+| Horário inconsistente | `CLOCK_DIVERGENCE`, `CLOCK_UNTRUSTED` | 35 |
+| Indício de GPS simulado | `MOCK_LOCATION` | 50 |
+| Integridade comprometida | `INVALID_SIGNATURE` | 40 |
+| Deslocamento incompatível | `IMPROBABLE_TRAVEL` | 35 |
+
+Cada ocorrência conta uma única vez, mesmo quando mais de um alerta do mesmo grupo está presente.
+
+- **Aparelho recém-vinculado:** aparelho cadastrado há menos de 7 dias que substitui outro do mesmo funcionário. O primeiro aparelho do funcionário não é considerado troca.
+- **Deslocamento incompatível:** distância maior que 2 km em relação à marcação localizada anterior, percorrida a mais de 150 km/h.
 
 | Pontuação | Classificação |
 | --- | --- |
@@ -72,4 +77,4 @@ Mecanismo baseado em regras auditáveis, sem modelos estatísticos na primeira v
 | 40–69 | Revisão recomendada |
 | 70–100 | Revisão prioritária |
 
-A pontuação é limitada a 100. Os pesos são calibrados durante o piloto. O uso offline legítimo em áreas industriais não caracteriza fraude.
+A pontuação é limitada a 100 e calculada pelo banco a partir dos alertas, em uma coluna gerada (`punch_risk_score`). Assim ela vale também para marcações anteriores e não pode ser alterada. Os pesos são calibrados durante o piloto, por meio de migração. O uso offline legítimo em áreas industriais não caracteriza fraude.

@@ -96,7 +96,9 @@ class PunchIntegrationTest {
                 .andExpect(jsonPath("$.timeZone").value("America/Bahia"))
                 .andExpect(jsonPath("$.previousHash").value("0".repeat(64)))
                 .andExpect(jsonPath("$.signatureValid").value(true))
-                .andExpect(jsonPath("$.offline").value(false)));
+                .andExpect(jsonPath("$.offline").value(false))
+                .andExpect(jsonPath("$.riskScore").value(0))
+                .andExpect(jsonPath("$.riskLevel").value("NORMAL")));
 
         punch(employee.bearer(), deviceId, UUID.randomUUID(), INSIDE, "GRANTED")
                 .andExpect(status().isCreated())
@@ -143,6 +145,8 @@ class PunchIntegrationTest {
                 .andExpect(jsonPath(
                         "$.flags",
                         containsInAnyOrder("NO_ASSIGNMENT", "LOW_ACCURACY", "MOCK_LOCATION", "CLOCK_DIVERGENCE")))
+                .andExpect(jsonPath("$.riskScore").value(100))
+                .andExpect(jsonPath("$.riskLevel").value("PRIORITY"))
                 .andExpect(jsonPath("$.workLocationId").doesNotExist());
     }
 
@@ -171,7 +175,8 @@ class PunchIntegrationTest {
         var pending = device(employee.bearer(), "second-phone");
         punch(employee.bearer(), pending, UUID.randomUUID(), INSIDE, "GRANTED")
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.flags", containsInAnyOrder("UNVERIFIED_DEVICE")));
+                .andExpect(jsonPath("$.flags", containsInAnyOrder("UNVERIFIED_DEVICE", "NEW_DEVICE")))
+                .andExpect(jsonPath("$.riskScore").value(15));
 
         var other = registry.employeeAccount(admin, establishmentId, "Pedro Lima");
         punch(other.bearer(), deviceId, UUID.randomUUID(), INSIDE, "GRANTED")
@@ -373,6 +378,44 @@ class PunchIntegrationTest {
                 .isBetween(before, Instant.now().plusSeconds(1));
 
         mvc.perform(get("/api/v1/time")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void flagsImprobableTravelBetweenLocatedPunches() throws Exception {
+        punch(employee.bearer(), deviceId, UUID.randomUUID(), INSIDE, "GRANTED").andExpect(status().isCreated());
+
+        punch(employee.bearer(), deviceId, UUID.randomUUID(), new Position(-12.2664, -38.9663, 10.0), "GRANTED")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.flags", containsInAnyOrder("IMPROBABLE_TRAVEL", "OUTSIDE_GEOFENCE")))
+                .andExpect(jsonPath("$.riskScore").value(55))
+                .andExpect(jsonPath("$.riskLevel").value("REVIEW"));
+    }
+
+    @Test
+    void filtersPunchesByMinimumRisk() throws Exception {
+        punch(employee.bearer(), deviceId, UUID.randomUUID(), INSIDE, "GRANTED");
+        punch(employee.bearer(), deviceId, UUID.randomUUID(), OUTSIDE, "GRANTED");
+        send(employee.bearer(), Draft.of(deviceId, INSIDE, "GRANTED").signedWith(""));
+        var today = LocalDate.now(ZoneId.of("America/Bahia")).toString();
+
+        mvc.perform(get("/api/v1/punches")
+                        .param("from", today)
+                        .param("to", today)
+                        .param("employeeId", employee.id())
+                        .param("minRisk", "40")
+                        .header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].flags[0]").value("INVALID_SIGNATURE"))
+                .andExpect(jsonPath("$.content[0].riskLevel").value("REVIEW"));
+
+        mvc.perform(get("/api/v1/punches")
+                        .param("from", today)
+                        .param("to", today)
+                        .param("employeeId", employee.id())
+                        .param("minRisk", "20")
+                        .header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(jsonPath("$.totalElements").value(2));
     }
 
     private void assign(String employeeId) throws Exception {

@@ -36,6 +36,8 @@ record PunchView(
         Instant trustedTime,
         boolean signatureValid,
         List<PunchFlag> flags,
+        int riskScore,
+        RiskLevel riskLevel,
         String previousHash,
         String hash) {
 
@@ -68,6 +70,8 @@ record PunchView(
                 punch.getTrustedTime(),
                 punch.isSignatureValid(),
                 punch.getFlags().stream().sorted().toList(),
+                punch.getRiskScore(),
+                RiskLevel.of(punch.getRiskScore()),
                 punch.getPreviousHash(),
                 punch.getHash());
     }

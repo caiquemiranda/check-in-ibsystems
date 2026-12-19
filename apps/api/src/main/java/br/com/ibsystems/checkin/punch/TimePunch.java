@@ -91,6 +91,9 @@ class TimePunch {
     @Column(nullable = false)
     private boolean flagged;
 
+    @Column(name = "risk_score", insertable = false, updatable = false)
+    private int riskScore;
+
     @Column(name = "previous_hash", nullable = false)
     private String previousHash;
 
@@ -218,6 +221,10 @@ class TimePunch {
 
     Set<PunchFlag> getFlags() {
         return flags;
+    }
+
+    int getRiskScore() {
+        return riskScore;
     }
 
     String getPreviousHash() {

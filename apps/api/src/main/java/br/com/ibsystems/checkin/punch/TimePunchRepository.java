@@ -1,5 +1,6 @@
 package br.com.ibsystems.checkin.punch;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -12,6 +13,9 @@ import org.springframework.data.jpa.repository.Query;
 interface TimePunchRepository extends JpaRepository<TimePunch, UUID> {
 
     Optional<TimePunch> findByEventId(UUID eventId);
+
+    Optional<TimePunch> findFirstByEmployeeIdAndLatitudeIsNotNullAndPunchedAtLessThanEqualOrderByPunchedAtDescNsrDesc(
+            UUID employeeId, Instant punchedAt);
 
     @Query("""
             select p from TimePunch p
@@ -28,6 +32,7 @@ interface TimePunchRepository extends JpaRepository<TimePunch, UUID> {
               and (:establishmentId is null or p.establishmentId = :establishmentId)
               and (:workLocationId is null or p.workLocationId = :workLocationId)
               and (:flaggedOnly = false or p.flagged = true)
+              and p.riskScore >= :minRisk
             """)
     Page<TimePunch> search(
             LocalDateTime from,
@@ -36,5 +41,6 @@ interface TimePunchRepository extends JpaRepository<TimePunch, UUID> {
             UUID establishmentId,
             UUID workLocationId,
             boolean flaggedOnly,
+            int minRisk,
             Pageable pageable);
 }
