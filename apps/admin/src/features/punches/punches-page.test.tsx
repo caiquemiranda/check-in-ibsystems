@@ -29,6 +29,11 @@ const inside = {
   distanceMeters: 54.9,
   insideGeofence: true,
   flags: [],
+  riskScore: 0,
+  riskLevel: 'NORMAL',
+  offline: false,
+  trustedTime: '2026-12-17T10:58:31Z',
+  signatureValid: true,
   previousHash: '0'.repeat(64),
   hash: 'a3f09c41e2b7d5c8'.repeat(4),
 }
@@ -43,6 +48,8 @@ const outside = {
   distanceMeters: 1730,
   insideGeofence: false,
   flags: ['OUTSIDE_GEOFENCE', 'UNVERIFIED_DEVICE'],
+  riskScore: 35,
+  riskLevel: 'ATTENTION',
 }
 
 const withoutLocation = {
@@ -93,6 +100,8 @@ describe('PunchesPage', () => {
     expect(screen.getByText('Fora da cerca')).toBeInTheDocument()
     expect(screen.getByText('Aparelho não confirmado')).toBeInTheDocument()
     expect(screen.getByText('Mostrando 1–2 de 2')).toBeInTheDocument()
+    expect(screen.getByText('35 · Atenção')).toBeInTheDocument()
+    expect(screen.getByText('0 · Normal')).toBeInTheDocument()
 
     const search = requests.find((request) => request.url.includes('/api/v1/punches'))!
     const query = new URL(search.url).searchParams
@@ -164,6 +173,10 @@ describe('PunchesPage', () => {
       expect.stringContaining('mlat=-12.95&mlon=-38.44'),
     )
     expect(within(dialog).getByText(outside.hash)).toBeInTheDocument()
+    expect(within(dialog).getByText('35 · Atenção')).toBeInTheDocument()
+    expect(within(dialog).getByText('Pendente')).toBeInTheDocument()
+    expect(within(dialog).getByText('Válida')).toBeInTheDocument()
+    expect(within(dialog).getByText('Online')).toBeInTheDocument()
   })
 
   it('shows a punch without location as returned by the api', async () => {

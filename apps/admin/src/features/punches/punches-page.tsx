@@ -21,6 +21,7 @@ import { formatLocalDateTime, shiftIsoDate, todayIso } from '@/lib/format'
 import { PunchDetailsDialog } from './punch-details-dialog'
 import { PunchFlagBadges } from './punch-flag-badges'
 import { PunchLocation } from './punch-location'
+import { RiskBadge } from './risk'
 import { PAGE_SIZE, type Punch, type PunchFilters, usePunches } from './queries'
 
 const MAX_DAYS = 93
@@ -145,12 +146,13 @@ export function PunchesPage() {
                 <TableHead>Local</TableHead>
                 <TableHead>Localização</TableHead>
                 <TableHead>Alertas</TableHead>
+                <TableHead>Risco</TableHead>
                 <TableHead className="w-12" aria-label="Ações" />
               </TableRow>
             </TableHeader>
             <TableBody>
               <TableState
-                columns={7}
+                columns={8}
                 isLoading={!invalidPeriod && punches.isLoading}
                 isError={punches.isError}
                 isEmpty={data?.content?.length === 0}
@@ -183,6 +185,9 @@ export function PunchesPage() {
                     </TableCell>
                     <TableCell>
                       <PunchFlagBadges punch={punch} />
+                    </TableCell>
+                    <TableCell>
+                      <RiskBadge punch={punch} />
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
