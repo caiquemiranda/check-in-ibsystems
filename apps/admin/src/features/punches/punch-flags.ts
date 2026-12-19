@@ -31,4 +31,24 @@ export const punchFlagLabels: Record<PunchFlag, { short: string; description: st
     short: 'Relógio divergente',
     description: 'O horário do aparelho diferia mais de 5 minutos do horário oficial.',
   },
+  CLOCK_UNTRUSTED: {
+    short: 'Horário sem referência',
+    description: 'A marcação offline não tinha referência de horário do servidor.',
+  },
+  OFFLINE: {
+    short: 'Offline',
+    description: 'A marcação foi feita sem conexão e enviada depois.',
+  },
+  INVALID_SIGNATURE: {
+    short: 'Assinatura inválida',
+    description: 'A assinatura não confere com a chave do aparelho vinculado.',
+  },
+  NEW_DEVICE: {
+    short: 'Aparelho novo',
+    description: 'Aparelho vinculado há menos de 7 dias em substituição a outro.',
+  },
+  IMPROBABLE_TRAVEL: {
+    short: 'Deslocamento incompatível',
+    description: 'Mais de 2 km desde a marcação anterior, em velocidade acima de 150 km/h.',
+  },
 }
