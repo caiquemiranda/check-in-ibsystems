@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+import { ApiContext } from '@/lib/api/api-context'
 import type { ApiClient } from '@/lib/api/client'
 import type { SessionStore, TokenResponse } from '@/lib/auth/session'
 import {
@@ -131,5 +132,9 @@ export function AuthProvider({ api, session, children }: AuthProviderProps) {
     [status, user, login, logout, retry],
   )
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <ApiContext.Provider value={api}>
+      <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+    </ApiContext.Provider>
+  )
 }
