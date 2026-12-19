@@ -15,7 +15,7 @@ interface EmployeeRepository extends JpaRepository<Employee, UUID> {
 
     @Query("""
             select e from Employee e
-            where (:search is null
+            where (:search = ''
                     or lower(e.fullName) like lower(concat('%', :search, '%'))
                     or e.cpf like concat('%', :search, '%')
                     or lower(e.registration) like lower(concat('%', :search, '%')))
