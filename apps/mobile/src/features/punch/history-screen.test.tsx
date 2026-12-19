@@ -1,6 +1,21 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import HistoryScreen from '@/app/(app)/history'
-import { json, renderWithAuth, signedInRoutes } from '@/test/render'
+import { employee, json, renderWithAuth, signedInRoutes } from '@/test/render'
+import { createPunchQueue } from './offline-queue'
+
+jest.mock('expo-crypto', () => ({
+  getRandomBytes: (length: number) => Uint8Array.from({ length }, (_, index) => index),
+}))
+
+const queued = {
+  deviceId: 'd1',
+  offline: false,
+  locationStatus: 'GRANTED',
+  latitude: -12.9378,
+  longitude: -38.4321,
+  accuracyMeters: 14,
+  mockLocation: false,
+}
 
 const base = {
   timeZone: 'America/Bahia',
@@ -70,6 +85,41 @@ describe('HistoryScreen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Fechar' }))
     await waitFor(() => expect(screen.queryByText('a3f09c41e2b7…')).not.toBeOnTheScreen())
+  })
+
+  it('lists punches waiting to be sent and refused by the server', async () => {
+    const queue = createPunchQueue()
+    await queue.add(
+      { ...queued, eventId: 'e1', capturedAt: '2026-12-17T11:40:00.000Z' },
+      employee.id,
+      '2026-12-17T08:40:00',
+    )
+    await queue.add(
+      { ...queued, eventId: 'e2', capturedAt: '2026-12-16T20:10:00.000Z' },
+      employee.id,
+      '2026-12-16T17:10:00',
+    )
+    await queue.reject('e2', 'Este aparelho foi revogado.')
+    await renderWithAuth(
+      <HistoryScreen />,
+      signedInRoutes({
+        'GET /api/v1/punches/mine': () => json([]),
+        'POST /api/v1/punches': () => {
+          throw new TypeError('Network request failed')
+        },
+      }),
+    )
+
+    expect(await screen.findByText('Aguardando envio')).toBeOnTheScreen()
+    expect(screen.getByText('Hoje · 08:40:00')).toBeOnTheScreen()
+    expect(screen.getByText('Salva no aparelho · Capturada · precisão 14 m')).toBeOnTheScreen()
+    expect(screen.getByText('Recusada: Este aparelho foi revogado.')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Descartar' }))
+    await waitFor(() =>
+      expect(screen.queryByText('Recusada: Este aparelho foi revogado.')).not.toBeOnTheScreen(),
+    )
+    expect(screen.getByText('Hoje · 08:40:00')).toBeOnTheScreen()
   })
 
   it('shows an empty state without punches', async () => {
