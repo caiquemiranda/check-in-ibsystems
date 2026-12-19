@@ -1,0 +1,4 @@
+.expo
+dist
+package-lock.json
+src/lib/api/schema.d.ts

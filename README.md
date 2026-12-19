@@ -25,7 +25,7 @@ O registro deve ser simples para o funcionário. Segurança, auditoria, conformi
 | --- | --- |
 | `apps/api` | API em Java 21 e Spring Boot, organizada como monólito modular |
 | `apps/admin` | Painel administrativo em React e TypeScript |
-| `apps/mobile` | Aplicativo do funcionário em React Native e TypeScript |
+| `apps/mobile` | Aplicativo do funcionário em React Native, Expo e TypeScript |
 | `infra` | Ambiente local com Docker, PostgreSQL e PostGIS |
 | `docs` | Especificação, decisões de arquitetura e conformidade |
 
