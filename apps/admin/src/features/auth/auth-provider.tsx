@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useCallback, useMemo, useSyncExternalStore } from 'react'
+import { ApiContext } from '@/lib/api/api-context'
 import type { ApiClient } from '@/lib/api/client'
 import type { SessionStore, TokenResponse } from '@/lib/auth/session'
 import {
@@ -104,5 +105,9 @@ export function AuthProvider({ api, session, children }: AuthProviderProps) {
     [status, user, login, logout],
   )
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <ApiContext.Provider value={api}>
+      <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+    </ApiContext.Provider>
+  )
 }
