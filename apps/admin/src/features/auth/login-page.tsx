@@ -52,7 +52,9 @@ export function LoginPage() {
         <CardHeader className="items-center gap-4 text-center">
           <img src={logo} alt="IBSystems" className="mx-auto h-9" />
           <div className="space-y-1">
-            <CardTitle className="text-xl">Painel administrativo</CardTitle>
+            <CardTitle className="text-xl">
+              <h1>Painel administrativo</h1>
+            </CardTitle>
             <CardDescription>Entre com seu CPF ou matrícula.</CardDescription>
           </div>
         </CardHeader>

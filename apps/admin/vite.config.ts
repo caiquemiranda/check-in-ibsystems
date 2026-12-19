@@ -7,6 +7,25 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, 'CHECKIN_')
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react',
+                test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+              },
+              {
+                name: 'ui',
+                test: /node_modules[\\/](@base-ui|@floating-ui|lucide-react|sonner)[\\/]/,
+              },
+              { name: 'vendor', test: /node_modules/ },
+            ],
+          },
+        },
+      },
+    },
     server: {
       fs: {
         allow: ['.', '../../brand'],
