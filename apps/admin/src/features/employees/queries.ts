@@ -8,6 +8,8 @@ export type EmployeePage = components['schemas']['PageResponseEmployeeResponse']
 export type CreateEmployeeInput = components['schemas']['CreateEmployeeRequest']
 export type UpdateEmployeeInput = components['schemas']['UpdateEmployeeRequest']
 
+export type Device = components['schemas']['DeviceResponse']
+
 export type EmployeeFilters = {
   search: string
   establishmentId: string
@@ -85,5 +87,31 @@ export function useResetPassword() {
         unwrap({ error })
       }
     },
+  })
+}
+
+const DEVICES = ['devices'] as const
+
+export function useDevices(employeeId: string | undefined) {
+  const api = useApi()
+  return useQuery({
+    queryKey: [...DEVICES, employeeId],
+    enabled: Boolean(employeeId),
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/devices', { params: { query: { employeeId: employeeId! } } })),
+  })
+}
+
+export function useDeviceAction() {
+  const api = useApi()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, action }: { id: string; action: 'approve' | 'revoke' }) =>
+      unwrap(
+        action === 'approve'
+          ? await api.POST('/api/v1/devices/{id}/approve', { params: { path: { id } } })
+          : await api.POST('/api/v1/devices/{id}/revoke', { params: { path: { id } } }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: DEVICES }),
   })
 }
