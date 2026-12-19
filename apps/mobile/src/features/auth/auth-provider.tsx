@@ -7,9 +7,11 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+import { AppState } from 'react-native'
 import { ApiContext } from '@/lib/api/api-context'
 import type { ApiClient } from '@/lib/api/client'
 import type { SessionStore, TokenResponse } from '@/lib/auth/session'
+import { readJson, secureValue } from '@/lib/storage/secure-value'
 import {
   AuthContext,
   type AuthContextValue,
@@ -20,6 +22,9 @@ import {
 } from './auth-context'
 
 const CURRENT_USER_KEY = ['auth', 'me'] as const
+const OFFLINE_RETRY_MS = 30_000
+
+const savedProfile = secureValue('checkin.profile')
 
 const INVALID_CREDENTIALS = 'CPF, matrícula ou senha incorretos.'
 const RESTRICTED_ACCESS = 'Seu perfil não tem acesso ao registro de ponto.'
@@ -41,6 +46,10 @@ function isTokenResponse(value: Partial<TokenResponse> | undefined): value is To
 export function AuthProvider({ api, session, children }: AuthProviderProps) {
   const queryClient = useQueryClient()
   const [signingIn, setSigningIn] = useState(false)
+  const [profile, setProfile] = useState<{ loaded: boolean; user: CurrentUser | null }>({
+    loaded: false,
+    user: null,
+  })
   const snapshot = useSyncExternalStore<SessionSnapshot>(
     (listener) => session.subscribe(listener),
     () => {
@@ -67,9 +76,43 @@ export function AuthProvider({ api, session, children }: AuthProviderProps) {
     enabled: snapshot === 'present',
     staleTime: Infinity,
     retry: false,
+    refetchInterval: (query) => (query.state.status === 'error' ? OFFLINE_RETRY_MS : false),
   })
 
-  const user = snapshot === 'present' && canUseApp(currentUser.data) ? currentUser.data! : null
+  useEffect(() => {
+    if (snapshot === 'present') {
+      let active = true
+      void readJson<CurrentUser>(savedProfile).then((user) => {
+        if (active) setProfile({ loaded: true, user: canUseApp(user) ? user : null })
+      })
+      return () => {
+        active = false
+      }
+    }
+    if (snapshot === 'absent') {
+      void savedProfile.remove()
+    }
+    return undefined
+  }, [snapshot])
+
+  useEffect(() => {
+    if (snapshot === 'present' && canUseApp(currentUser.data)) {
+      void savedProfile.write(JSON.stringify(currentUser.data))
+    }
+  }, [snapshot, currentUser.data])
+
+  const online = canUseApp(currentUser.data)
+  const offlineUser =
+    !online && snapshot === 'present' && currentUser.isError && !signingIn ? profile.user : null
+  const user = snapshot === 'present' && online ? currentUser.data! : offlineUser
+
+  useEffect(() => {
+    if (!offlineUser) return undefined
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void currentUser.refetch()
+    })
+    return () => subscription.remove()
+  }, [offlineUser, currentUser])
 
   let status: AuthStatus = 'anonymous'
   if (snapshot === 'restoring') {
@@ -77,7 +120,7 @@ export function AuthProvider({ api, session, children }: AuthProviderProps) {
   } else if (user) {
     status = 'authenticated'
   } else if (snapshot === 'present' && !signingIn) {
-    status = currentUser.isError ? 'unavailable' : 'restoring'
+    status = currentUser.isError && profile.loaded ? 'unavailable' : 'restoring'
   }
 
   const login = useCallback(
@@ -116,6 +159,7 @@ export function AuthProvider({ api, session, children }: AuthProviderProps) {
 
   const logout = useCallback(async () => {
     const refreshToken = session.refreshToken
+    await savedProfile.remove()
     await session.clear()
     queryClient.clear()
     if (refreshToken) {
@@ -128,8 +172,8 @@ export function AuthProvider({ api, session, children }: AuthProviderProps) {
   }, [currentUser])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, login, logout, retry }),
-    [status, user, login, logout, retry],
+    () => ({ status, user, offline: Boolean(offlineUser), login, logout, retry }),
+    [status, user, offlineUser, login, logout, retry],
   )
 
   return (

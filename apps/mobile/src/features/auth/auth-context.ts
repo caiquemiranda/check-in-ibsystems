@@ -10,6 +10,7 @@ export type LoginResult = { ok: true } | { ok: false; message: string }
 export type AuthContextValue = {
   status: AuthStatus
   user: CurrentUser | null
+  offline: boolean
   login: (identifier: string, password: string) => Promise<LoginResult>
   logout: () => Promise<void>
   retry: () => void
