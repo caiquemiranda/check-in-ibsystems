@@ -5,6 +5,7 @@ import {
   PencilIcon,
   PlusIcon,
   SearchIcon,
+  SmartphoneIcon,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PageHeader } from '@/components/page-header'
@@ -26,6 +27,7 @@ import { isAdmin, useAuth } from '@/features/auth/auth-context'
 import { useEstablishments } from '@/features/companies/queries'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { formatCpf } from '@/lib/format'
+import { DevicesDialog } from './devices-dialog'
 import { EmployeeDialog } from './employee-dialog'
 import { type Employee, type EmployeeFilters, PAGE_SIZE, useEmployees } from './queries'
 import { ResetPasswordDialog } from './reset-password-dialog'
@@ -45,6 +47,7 @@ export function EmployeesPage() {
     employee: null,
   })
   const [resetting, setResetting] = useState<Employee | null>(null)
+  const [devicesOf, setDevicesOf] = useState<Employee | null>(null)
 
   const establishmentNames = useMemo(
     () => new Map((establishments.data ?? []).map((item) => [item.id, item.name])),
@@ -55,7 +58,7 @@ export function EmployeesPage() {
   const total = data?.totalElements ?? 0
   const first = total === 0 ? 0 : page * PAGE_SIZE + 1
   const last = Math.min(total, (page + 1) * PAGE_SIZE)
-  const columns = canEdit ? 7 : 6
+  const columns = 7
 
   return (
     <div className="space-y-6">
@@ -133,7 +136,7 @@ export function EmployeesPage() {
                 <TableHead>Cargo</TableHead>
                 <TableHead>Estabelecimento</TableHead>
                 <TableHead>Situação</TableHead>
-                {canEdit && <TableHead className="w-24" aria-label="Ações" />}
+                <TableHead className={canEdit ? 'w-32' : 'w-12'} aria-label="Ações" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -160,26 +163,36 @@ export function EmployeesPage() {
                   <TableCell>
                     <StatusBadge status={employee.status} />
                   </TableCell>
-                  {canEdit && (
-                    <TableCell className="space-x-1 text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Editar ${employee.fullName}`}
-                        onClick={() => setEditing({ open: true, employee })}
-                      >
-                        <PencilIcon />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Redefinir senha de ${employee.fullName}`}
-                        onClick={() => setResetting(employee)}
-                      >
-                        <KeyRoundIcon />
-                      </Button>
-                    </TableCell>
-                  )}
+                  <TableCell className="space-x-1 text-right whitespace-nowrap">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Aparelhos de ${employee.fullName}`}
+                      onClick={() => setDevicesOf(employee)}
+                    >
+                      <SmartphoneIcon />
+                    </Button>
+                    {canEdit && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Editar ${employee.fullName}`}
+                          onClick={() => setEditing({ open: true, employee })}
+                        >
+                          <PencilIcon />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Redefinir senha de ${employee.fullName}`}
+                          onClick={() => setResetting(employee)}
+                        >
+                          <KeyRoundIcon />
+                        </Button>
+                      </>
+                    )}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -223,6 +236,11 @@ export function EmployeesPage() {
         onOpenChange={(open) => setEditing((current) => ({ ...current, open }))}
       />
       <ResetPasswordDialog employee={resetting} onOpenChange={() => setResetting(null)} />
+      <DevicesDialog
+        employee={devicesOf}
+        canManage={canEdit}
+        onOpenChange={() => setDevicesOf(null)}
+      />
     </div>
   )
 }
