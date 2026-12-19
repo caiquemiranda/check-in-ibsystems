@@ -50,3 +50,31 @@ export async function renderWithAuth(
   )
   return { ...result, fetchMock, session }
 }
+
+type RouteHandler = (request: Request) => Response | Promise<Response>
+
+export function routeFetch(fetchMock: FetchMock, routes: Record<string, RouteHandler>) {
+  const requests: Request[] = []
+  fetchMock.mockImplementation(async (input, init) => {
+    const request = input instanceof Request ? input : new Request(String(input), init)
+    requests.push(request.clone())
+    const handler = routes[`${request.method} ${new URL(request.url).pathname}`]
+    return handler ? handler(request) : json({ status: 404, detail: 'Not found' }, 404)
+  })
+  return requests
+}
+
+export function signedInRoutes(routes: Record<string, RouteHandler>) {
+  let requests: Request[] = []
+  return {
+    storedRefreshToken: 'refresh-0',
+    responses: (fetchMock: FetchMock) => {
+      requests = routeFetch(fetchMock, {
+        'POST /api/v1/auth/refresh': () => json(tokens()),
+        'GET /api/v1/auth/me': () => json(employee),
+        ...routes,
+      })
+    },
+    requests: () => requests,
+  }
+}

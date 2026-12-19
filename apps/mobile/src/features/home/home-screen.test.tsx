@@ -1,49 +1,216 @@
-import { screen } from '@testing-library/react-native'
+import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import * as Location from 'expo-location'
 import HomeScreen from '@/app/(app)/index'
 import ProfileScreen from '@/app/(app)/profile'
-import { employee, json, renderWithAuth, tokens } from '@/test/render'
+import { employee, json, renderWithAuth, signedInRoutes } from '@/test/render'
 
 jest.mock('expo-network', () => ({
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
 }))
 
-function signedIn() {
-  return {
-    storedRefreshToken: 'refresh-0',
-    responses: (fetchMock: jest.Mock) =>
-      fetchMock.mockResolvedValueOnce(json(tokens())).mockResolvedValueOnce(json(employee)),
-  }
+jest.mock('expo-location', () => ({
+  PermissionStatus: { GRANTED: 'granted', DENIED: 'denied' },
+  Accuracy: { High: 4 },
+  requestForegroundPermissionsAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn(),
+}))
+
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => '0d6c3f9e-1111-4222-8333-444455556666',
+  getRandomBytes: (size: number) => new Uint8Array(size),
+}))
+
+jest.mock('expo-device', () => ({ modelName: 'Pixel 8' }))
+
+jest.mock('@/lib/device/identity', () => ({
+  loadDeviceIdentity: async () => ({
+    installationId: 'install-1',
+    publicKey: 'cHVibGljLWtleS1wdWJsaWMta2V5LXB1YmxpYy1rZXk=',
+    secretKey: new Uint8Array(32),
+  }),
+}))
+
+const device = { id: 'd1', employeeId: 'f1', platform: 'IOS', status: 'ACTIVE' }
+
+const punch = {
+  id: 'p1',
+  nsr: 12,
+  localDateTime: '2026-12-17T07:58:32',
+  timeZone: 'America/Bahia',
+  locationStatus: 'GRANTED',
+  workLocationName: 'Casa de máquinas',
+  insideGeofence: true,
+  distanceMeters: 54.9,
+  flags: [],
+}
+
+const mocked = Location as jest.Mocked<typeof Location>
+
+function grantLocation() {
+  mocked.requestForegroundPermissionsAsync.mockResolvedValue({
+    status: 'granted',
+  } as Location.LocationPermissionResponse)
+  mocked.getCurrentPositionAsync.mockResolvedValue({
+    coords: { latitude: -12.9378, longitude: -38.4321, accuracy: 14 },
+    mocked: false,
+  } as unknown as Location.LocationObject)
 }
 
 describe('HomeScreen', () => {
   beforeEach(() => {
+    jest.clearAllMocks()
     jest.useFakeTimers({ now: new Date(2026, 11, 17, 7, 58, 32) })
+    grantLocation()
   })
 
   afterEach(() => {
     jest.useRealTimers()
   })
 
-  it('greets the employee with date and clock', async () => {
-    await renderWithAuth(<HomeScreen />, signedIn())
+  it('greets the employee and shows the device and last punch', async () => {
+    const options = signedInRoutes({
+      'POST /api/v1/devices': () => json(device),
+      'GET /api/v1/punches/mine': () => json([{ ...punch, localDateTime: '2026-12-16T17:03:00' }]),
+    })
+    await renderWithAuth(<HomeScreen />, options)
 
     expect(await screen.findByText('Bom dia, Carlos!')).toBeOnTheScreen()
     expect(screen.getByText('Quinta-feira, 17 de dezembro')).toBeOnTheScreen()
     expect(screen.getByText('07:58:32')).toBeOnTheScreen()
+    expect(await screen.findByText('Confirmado')).toBeOnTheScreen()
+    expect(await screen.findByText('Ontem às 17:03:00')).toBeOnTheScreen()
+
+    const registration = options.requests().find((request) => request.url.endsWith('/devices'))!
+    expect(await registration.json()).toMatchObject({
+      installationId: 'install-1',
+      platform: 'IOS',
+      model: 'Pixel 8',
+    })
   })
 
-  it('keeps punch registration disabled until it is available', async () => {
-    await renderWithAuth(<HomeScreen />, signedIn())
+  it('registers a punch with the location and shows the confirmation', async () => {
+    const options = signedInRoutes({
+      'POST /api/v1/devices': () => json(device),
+      'GET /api/v1/punches/mine': () => json([]),
+      'POST /api/v1/punches': () => json(punch, 201),
+    })
+    await renderWithAuth(<HomeScreen />, options)
 
-    expect(await screen.findByRole('button', { name: 'REGISTRAR PONTO' })).toBeDisabled()
+    await screen.findByText('Confirmado')
+    await fireEvent.press(screen.getByRole('button', { name: 'REGISTRAR PONTO' }))
+
+    expect(await screen.findByText('Ponto registrado')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Horário 07:58:32')).toBeOnTheScreen()
+    expect(screen.getByText('12')).toBeOnTheScreen()
+    expect(screen.getByText('Dentro do local · 55 m')).toBeOnTheScreen()
+
+    const sent = options.requests().find((request) => request.url.endsWith('/punches'))!
+    expect(await sent.json()).toMatchObject({
+      eventId: '0d6c3f9e-1111-4222-8333-444455556666',
+      deviceId: 'd1',
+      locationStatus: 'GRANTED',
+      latitude: -12.9378,
+      longitude: -38.4321,
+      accuracyMeters: 14,
+      mockLocation: false,
+    })
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Concluir' }))
+    await waitFor(() => expect(screen.queryByText('Ponto registrado')).not.toBeOnTheScreen())
+    expect(await screen.findByText('Hoje às 07:58:32')).toBeOnTheScreen()
+  })
+
+  it('registers without location when permission is denied and explains the flag', async () => {
+    mocked.requestForegroundPermissionsAsync.mockResolvedValue({
+      status: 'denied',
+    } as Location.LocationPermissionResponse)
+    const options = signedInRoutes({
+      'POST /api/v1/devices': () => json(device),
+      'GET /api/v1/punches/mine': () => json([]),
+      'POST /api/v1/punches': () =>
+        json(
+          {
+            ...punch,
+            locationStatus: 'DENIED',
+            insideGeofence: undefined,
+            distanceMeters: undefined,
+            flags: ['NO_LOCATION'],
+          },
+          201,
+        ),
+    })
+    await renderWithAuth(<HomeScreen />, options)
+
+    await screen.findByText('Confirmado')
+    await fireEvent.press(screen.getByRole('button', { name: 'REGISTRAR PONTO' }))
+
+    expect(await screen.findByText('Marcação registrada com observações')).toBeOnTheScreen()
+    expect(screen.getByText(/Registrada sem localização\./)).toBeOnTheScreen()
+    const sent = await options
+      .requests()
+      .find((request) => request.url.endsWith('/punches'))!
+      .json()
+    expect(sent.locationStatus).toBe('DENIED')
+    expect(sent).not.toHaveProperty('latitude')
+    expect(mocked.getCurrentPositionAsync).not.toHaveBeenCalled()
+  })
+
+  it('warns about a pending device and blocks a revoked one', async () => {
+    await renderWithAuth(
+      <HomeScreen />,
+      signedInRoutes({
+        'POST /api/v1/devices': () => json({ ...device, status: 'PENDING' }),
+        'GET /api/v1/punches/mine': () => json([]),
+      }),
+    )
+    expect(await screen.findByText('Aparelho aguardando confirmação')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'REGISTRAR PONTO' })).toBeEnabled()
+
+    await screen.unmount()
+    await renderWithAuth(
+      <HomeScreen />,
+      signedInRoutes({
+        'POST /api/v1/devices': () => json({ ...device, status: 'REVOKED' }),
+        'GET /api/v1/punches/mine': () => json([]),
+      }),
+    )
+    expect(await screen.findByText('Aparelho revogado')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'REGISTRAR PONTO' })).toBeDisabled()
+  })
+
+  it('shows the server message when the punch is refused', async () => {
+    await renderWithAuth(
+      <HomeScreen />,
+      signedInRoutes({
+        'POST /api/v1/devices': () => json(device),
+        'GET /api/v1/punches/mine': () => json([]),
+        'POST /api/v1/punches': () =>
+          json(
+            {
+              status: 422,
+              code: 'device_revoked',
+              detail: 'Este aparelho foi revogado. Procure o administrador.',
+            },
+            422,
+          ),
+      }),
+    )
+
+    await screen.findByText('Confirmado')
+    await fireEvent.press(screen.getByRole('button', { name: 'REGISTRAR PONTO' }))
+
+    expect(
+      await screen.findByText('Este aparelho foi revogado. Procure o administrador.'),
+    ).toBeOnTheScreen()
+    expect(screen.queryByText('Ponto registrado')).not.toBeOnTheScreen()
   })
 })
 
 describe('ProfileScreen', () => {
   it('shows employee data with a masked cpf', async () => {
-    await renderWithAuth(<ProfileScreen />, signedIn())
+    await renderWithAuth(<ProfileScreen />, signedInRoutes({}))
 
-    expect(await screen.findByText('Carlos Souza')).toBeOnTheScreen()
+    expect(await screen.findByText(employee.name)).toBeOnTheScreen()
     expect(screen.getByText('***.982.247-**')).toBeOnTheScreen()
     expect(screen.getByText('1001')).toBeOnTheScreen()
   })
