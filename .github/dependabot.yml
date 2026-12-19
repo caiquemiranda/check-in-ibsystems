@@ -34,3 +34,26 @@ updates:
         patterns: ["react", "react-dom", "@types/react*"]
       tooling:
         patterns: ["vite", "vitest", "@vitejs/*", "tailwindcss", "@tailwindcss/*", "prettier*", "oxlint"]
+
+  - package-ecosystem: npm
+    directory: /apps/mobile
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["type: chore", "area: mobile"]
+    commit-message:
+      prefix: chore(mobile)
+    ignore:
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "jest-expo"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
+      - dependency-name: "@types/react"
+      - dependency-name: "typescript"
+    groups:
+      tooling:
+        patterns: ["prettier", "oxlint", "jest", "@types/jest", "@testing-library/*"]
