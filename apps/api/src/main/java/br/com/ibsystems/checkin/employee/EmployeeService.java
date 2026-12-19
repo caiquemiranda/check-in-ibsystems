@@ -88,9 +88,22 @@ class EmployeeService implements EmployeeDirectory {
                 .collect(Collectors.toMap(EmployeeReference::id, Function.identity()));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<EmployeeReference> findByUserId(UUID userId) {
+        return employees.findByUserId(userId).map(EmployeeService::reference);
+    }
+
     private static EmployeeReference reference(Employee employee) {
         return new EmployeeReference(
-                employee.getId(), employee.getFullName(), employee.getRegistration(), employee.getStatus());
+                employee.getId(),
+                employee.getUserId(),
+                employee.getEstablishmentId(),
+                employee.getFullName(),
+                employee.getCpf(),
+                employee.getPis(),
+                employee.getRegistration(),
+                employee.getStatus());
     }
 
     private void validate(UUID id, EmployeeData data) {

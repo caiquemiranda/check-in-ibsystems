@@ -1,6 +1,7 @@
 package br.com.ibsystems.checkin.employee;
 
 import br.com.ibsystems.checkin.shared.domain.ActivityStatus;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -8,6 +9,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 interface EmployeeRepository extends JpaRepository<Employee, UUID> {
+
+    Optional<Employee> findByUserId(UUID userId);
 
     boolean existsByPis(String pis);
 
