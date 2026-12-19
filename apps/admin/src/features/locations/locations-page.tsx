@@ -15,7 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { isAdmin, useAuth } from '@/features/auth/auth-context'
-import { formatCnpj, formatCoordinates, formatPeriod } from '@/lib/format'
+import { formatCnpj, formatCoordinates, formatPeriod, mapUrl } from '@/lib/format'
 import { AssignmentsDialog } from './assignments-dialog'
 import { ClientDialog } from './client-dialog'
 import { GeofenceDialog } from './geofence-dialog'
@@ -23,11 +23,6 @@ import { type Client, type WorkLocation, useClients, useWorkLocations } from './
 import { WorkLocationDialog } from './work-location-dialog'
 
 type Editing<T> = { open: boolean; item: T | null }
-
-function mapUrl(location: WorkLocation) {
-  const { latitude, longitude } = location
-  return `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`
-}
 
 export function LocationsPage() {
   const { user } = useAuth()
@@ -182,7 +177,7 @@ export function LocationsPage() {
                   <TableCell>{clientNames.get(location.clientId) ?? '—'}</TableCell>
                   <TableCell>
                     <a
-                      href={mapUrl(location)}
+                      href={mapUrl(location.latitude ?? 0, location.longitude ?? 0)}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 tabular-nums underline-offset-4 hover:underline"

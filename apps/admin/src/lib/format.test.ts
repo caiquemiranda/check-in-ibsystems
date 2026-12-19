@@ -11,6 +11,10 @@ import {
   formatPostalCode,
   initials,
   onlyDigits,
+  formatInstant,
+  formatLocalDateTime,
+  mapUrl,
+  shiftIsoDate,
 } from './format'
 
 describe('initials', () => {
@@ -59,5 +63,25 @@ describe('document formatting', () => {
   it('parses decimals written with a comma', () => {
     expect(parseDecimal(' -12,95 ')).toBe(-12.95)
     expect(parseDecimal('abc')).toBeNaN()
+  })
+})
+
+describe('punch formatting', () => {
+  it('shifts iso dates across months and years', () => {
+    expect(shiftIsoDate('2026-12-17', -6)).toBe('2026-12-11')
+    expect(shiftIsoDate('2026-03-01', -1)).toBe('2026-02-28')
+    expect(shiftIsoDate('2026-12-31', 1)).toBe('2027-01-01')
+  })
+
+  it('formats local date times and instants in Brasília time', () => {
+    expect(formatLocalDateTime('2026-12-17T07:58:32')).toBe('17/12/2026 07:58:32')
+    expect(formatLocalDateTime(undefined)).toBe('—')
+    expect(formatInstant('2026-12-17T10:58:32Z')).toBe('17/12/2026, 07:58:32 (Brasília)')
+  })
+
+  it('builds an OpenStreetMap link', () => {
+    expect(mapUrl(-12.95, -38.44)).toBe(
+      'https://www.openstreetmap.org/?mlat=-12.95&mlon=-38.44#map=17/-12.95/-38.44',
+    )
   })
 })

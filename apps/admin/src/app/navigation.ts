@@ -28,7 +28,7 @@ export const navigation: NavigationGroup[] = [
     label: 'Acompanhamento',
     items: [
       { title: 'Dashboard', path: '/', icon: LayoutDashboardIcon },
-      { title: 'Marcações', path: '/marcacoes', icon: FingerprintIcon, milestone: 'M6' },
+      { title: 'Marcações', path: '/marcacoes', icon: FingerprintIcon },
       { title: 'Ocorrências', path: '/ocorrencias', icon: ShieldAlertIcon, milestone: 'M7' },
       { title: 'Ajustes', path: '/ajustes', icon: ClipboardCheckIcon, milestone: 'M9' },
     ],
