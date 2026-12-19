@@ -17,6 +17,8 @@ import {
   mapUrl,
 } from '@/lib/format'
 import { PunchLocation } from './punch-location'
+import { RiskBadge } from './risk'
+import { REVIEWABLE_SCORE, reviewDecisionLabels } from './risk-labels'
 import { punchFlagLabels } from './punch-flags'
 import type { Punch } from './queries'
 
@@ -90,6 +92,29 @@ function PunchDetails({ punch }: { punch: Punch }) {
         </div>
       )}
 
+      <Section title="Risco">
+        <Item label="Pontuação">
+          <RiskBadge punch={punch} />
+        </Item>
+        <Item label="Análise">
+          {punch.review?.decision ? (
+            <>
+              {reviewDecisionLabels[punch.review.decision]}
+              <span className="text-muted-foreground">
+                {' '}
+                · {punch.review.reviewerName} · {formatInstant(punch.review.reviewedAt)}
+              </span>
+            </>
+          ) : (punch.riskScore ?? 0) >= REVIEWABLE_SCORE ? (
+            'Pendente'
+          ) : (
+            'Não necessária'
+          )}
+        </Item>
+      </Section>
+
+      <Separator />
+
       <Section title="Horários">
         <Item label="Horário oficial (servidor)">{formatInstant(punch.punchedAt)}</Item>
         <Item label="Horário local do estabelecimento">
@@ -97,6 +122,10 @@ function PunchDetails({ punch }: { punch: Punch }) {
         </Item>
         <Item label="Horário informado pelo aparelho">{formatInstant(punch.capturedAt)}</Item>
         <Item label="Recebida pelo servidor">{formatInstant(punch.receivedAt)}</Item>
+        <Item label="Referência de horário do aparelho">
+          {punch.trustedTime ? formatInstant(punch.trustedTime) : 'Sem referência'}
+        </Item>
+        <Item label="Envio">{punch.offline ? 'Offline, enviada depois' : 'Online'}</Item>
       </Section>
 
       <Separator />
@@ -150,6 +179,13 @@ function PunchDetails({ punch }: { punch: Punch }) {
         </Item>
         <Item label="Identificador do evento" mono>
           {punch.eventId}
+        </Item>
+        <Item label="Assinatura do aparelho">
+          {punch.signatureValid === true
+            ? 'Válida'
+            : punch.signatureValid === false
+              ? 'Inválida'
+              : 'Não assinada'}
         </Item>
         <Item label="Hash SHA-256" mono>
           {punch.hash}
