@@ -418,6 +418,94 @@ class PunchIntegrationTest {
                 .andExpect(jsonPath("$.totalElements").value(2));
     }
 
+    @Test
+    void reviewsRiskyPunchesKeepingEveryDecision() throws Exception {
+        var id = JsonPath.<String>read(
+                body(punch(employee.bearer(), deviceId, UUID.randomUUID(), OUTSIDE, "GRANTED")), "$.id");
+
+        review(admin, id, "LEGITIMATE", "Atendimento externo autorizado pelo supervisor.")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.decision").value("LEGITIMATE"))
+                .andExpect(jsonPath("$.reviewerName").value("Usuário de Teste"));
+        var supervisor = users.bearer(Role.SUPERVISOR);
+        review(supervisor, id, "IRREGULAR", "Cliente informou que o técnico não esteve no local.")
+                .andExpect(status().isCreated());
+
+        mvc.perform(get("/api/v1/punches/{id}/reviews", id).header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].decision").value("IRREGULAR"))
+                .andExpect(jsonPath("$[1].decision").value("LEGITIMATE"));
+        mvc.perform(get("/api/v1/punches/{id}", id).header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(jsonPath("$.review.decision").value("IRREGULAR"))
+                .andExpect(jsonPath("$.review.note").value("Cliente informou que o técnico não esteve no local."));
+    }
+
+    @Test
+    void rejectsInvalidReviews() throws Exception {
+        var normal = JsonPath.<String>read(
+                body(punch(employee.bearer(), deviceId, UUID.randomUUID(), INSIDE, "GRANTED")), "$.id");
+        var risky = JsonPath.<String>read(
+                body(punch(employee.bearer(), deviceId, UUID.randomUUID(), OUTSIDE, "GRANTED")), "$.id");
+
+        review(admin, normal, "LEGITIMATE", "Marcação sem nenhuma ocorrência.")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("not_reviewable"));
+        review(admin, risky, "LEGITIMATE", "curta").andExpect(status().isBadRequest());
+        review(admin, risky, "MAYBE", "Decisão que não existe no sistema.").andExpect(status().isBadRequest());
+        review(employee.bearer(), risky, "LEGITIMATE", "Funcionário tentando aprovar a si mesmo.")
+                .andExpect(status().isForbidden());
+        review(admin, UUID.randomUUID().toString(), "LEGITIMATE", "Marcação que não existe no banco.")
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void filtersPunchesByReviewStatus() throws Exception {
+        var reviewed = JsonPath.<String>read(
+                body(punch(employee.bearer(), deviceId, UUID.randomUUID(), OUTSIDE, "GRANTED")), "$.id");
+        var pending = JsonPath.<String>read(
+                body(send(
+                        employee.bearer(), Draft.of(deviceId, INSIDE, "GRANTED").signedWith(""))),
+                "$.id");
+        review(admin, reviewed, "LEGITIMATE", "Atendimento externo autorizado pelo supervisor.");
+        var today = LocalDate.now(ZoneId.of("America/Bahia")).toString();
+
+        for (var expected : List.of(List.of("PENDING", pending), List.of("REVIEWED", reviewed))) {
+            mvc.perform(get("/api/v1/punches")
+                            .param("from", today)
+                            .param("to", today)
+                            .param("employeeId", employee.id())
+                            .param("minRisk", "20")
+                            .param("review", expected.get(0))
+                            .header(HttpHeaders.AUTHORIZATION, admin))
+                    .andExpect(jsonPath("$.totalElements").value(1))
+                    .andExpect(jsonPath("$.content[0].id").value(expected.get(1)));
+        }
+    }
+
+    @Test
+    void theDatabaseRejectsAnyChangeToReviews() throws Exception {
+        var id = JsonPath.<String>read(
+                body(punch(employee.bearer(), deviceId, UUID.randomUUID(), OUTSIDE, "GRANTED")), "$.id");
+        var reviewId = JsonPath.<String>read(
+                body(review(admin, id, "LEGITIMATE", "Atendimento externo autorizado pelo supervisor.")), "$.id");
+
+        assertThatThrownBy(() -> jdbc.update(
+                        "update checkin.risk_reviews set decision = 'IRREGULAR' where id = ?::uuid", reviewId))
+                .rootCause()
+                .hasMessageContaining("append-only");
+        assertThatThrownBy(() -> jdbc.update("delete from checkin.risk_reviews where id = ?::uuid", reviewId))
+                .rootCause()
+                .hasMessageContaining("append-only");
+    }
+
+    private ResultActions review(String bearer, String punchId, String decision, String note) throws Exception {
+        return mvc.perform(post("/api/v1/punches/{id}/reviews", punchId)
+                .header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"decision\":\"%s\",\"note\":\"%s\"}".formatted(decision, note)));
+    }
+
     private void assign(String employeeId) throws Exception {
         registry.create(admin, "/api/v1/assignments", """
                 {"employeeId":"%s","workLocationId":"%s","validFrom":"2026-01-01"}
