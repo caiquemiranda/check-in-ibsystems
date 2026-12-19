@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
@@ -8,14 +8,13 @@ import { useAuth } from '@/features/auth/auth-context'
 import { AuthProvider } from '@/features/auth/auth-provider'
 import { ServiceUnavailable } from '@/features/auth/service-unavailable'
 import { api } from '@/lib/api/client'
+import { createQueryClient } from '@/lib/api/query-client'
 import { sessionStore } from '@/lib/auth/session'
 import { colors } from '@/theme'
 
 void SplashScreen.preventAutoHideAsync()
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1 } },
-})
+const queryClient = createQueryClient()
 
 function RootNavigator() {
   const { status } = useAuth()
