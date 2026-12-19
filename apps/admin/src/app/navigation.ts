@@ -29,7 +29,7 @@ export const navigation: NavigationGroup[] = [
     items: [
       { title: 'Dashboard', path: '/', icon: LayoutDashboardIcon },
       { title: 'Marcações', path: '/marcacoes', icon: FingerprintIcon },
-      { title: 'Ocorrências', path: '/ocorrencias', icon: ShieldAlertIcon, milestone: 'M7' },
+      { title: 'Ocorrências', path: '/ocorrencias', icon: ShieldAlertIcon },
       { title: 'Ajustes', path: '/ajustes', icon: ClipboardCheckIcon, milestone: 'M9' },
     ],
   },

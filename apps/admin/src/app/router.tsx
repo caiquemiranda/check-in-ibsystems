@@ -25,6 +25,12 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: 'ocorrencias',
+            lazy: async () => ({
+              Component: (await import('@/features/occurrences/occurrences-page')).OccurrencesPage,
+            }),
+          },
+          {
             path: 'empresas',
             lazy: async () => ({
               Component: (await import('@/features/companies/companies-page')).CompaniesPage,
