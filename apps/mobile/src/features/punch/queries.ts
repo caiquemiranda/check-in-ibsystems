@@ -6,6 +6,7 @@ import { loadDeviceIdentity } from '@/lib/device/identity'
 import { useAuth } from '@/features/auth/auth-context'
 import { localDateTime } from '@/lib/format'
 import { MY_PUNCHES_KEY, type Punch } from './keys'
+import { confirmIdentity } from './identity-check'
 import type { CapturedLocation } from './location'
 import type { QueuedPunch } from './offline-queue'
 import { usePunchSync } from './punch-sync'
@@ -59,6 +60,7 @@ export function useRegisterPunch() {
       online,
       location,
     }: RegisterPunchInput): Promise<RegisterOutcome> => {
+      await confirmIdentity()
       const eventId = Crypto.randomUUID()
       const capturedAt = new Date()
       const trusted = trustedClock.now()
