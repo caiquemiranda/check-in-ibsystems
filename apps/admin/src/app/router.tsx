@@ -1,12 +1,42 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, type RouteObject } from 'react-router'
 import { LoginPage } from '@/features/auth/login-page'
 import { RequireAuth } from '@/features/auth/require-auth'
-import { HomePage } from '@/features/home/home-page'
+import { AppLayout } from './layout/app-layout'
+import { plannedItems } from './navigation'
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   {
     element: <RequireAuth />,
-    children: [{ index: true, element: <HomePage /> }],
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import('@/features/dashboard/dashboard-page')).DashboardPage,
+            }),
+          },
+          ...plannedItems.map((item) => ({
+            path: item.path,
+            lazy: async () => {
+              const { PlannedPage } = await import('@/features/placeholder/planned-page')
+              return {
+                Component: () => <PlannedPage title={item.title} milestone={item.milestone!} />,
+              }
+            },
+          })),
+          {
+            path: '*',
+            lazy: async () => ({
+              Component: (await import('@/features/placeholder/not-found-page')).NotFoundPage,
+            }),
+          },
+        ],
+      },
+    ],
   },
-])
+]
+
+export const router = createBrowserRouter(routes)
