@@ -30,6 +30,8 @@ spring:
 
 checkin:
   version: '@project.version@'
+  cors:
+    allowed-origins: ${CHECKIN_CORS_ALLOWED_ORIGINS:}
 
 springdoc:
   api-docs:

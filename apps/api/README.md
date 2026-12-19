@@ -33,8 +33,11 @@ cd apps/api
 | `CHECKIN_BOOTSTRAP_ADMIN_CPF` | CPF do administrador inicial |
 | `CHECKIN_BOOTSTRAP_ADMIN_NAME` | Nome do administrador inicial |
 | `CHECKIN_BOOTSTRAP_ADMIN_PASSWORD` | Senha do administrador inicial |
+| `CHECKIN_CORS_ALLOWED_ORIGINS` | Origens web autorizadas, separadas por vírgula (vazio por padrão) |
 
 O administrador inicial é criado apenas quando não existe nenhum usuário cadastrado.
+
+O painel usa o proxy do Vite e os aplicativos nativos não dependem de CORS. Configure `CHECKIN_CORS_ALLOWED_ORIGINS` apenas para clientes web servidos em outra origem, como a versão web de desenvolvimento do aplicativo (`http://localhost:8081`).
 
 ## Autenticação
 
