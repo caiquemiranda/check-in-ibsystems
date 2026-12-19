@@ -38,7 +38,7 @@ export const navigation: NavigationGroup[] = [
     items: [
       { title: 'Empresas', path: '/empresas', icon: Building2Icon },
       { title: 'Funcionários', path: '/funcionarios', icon: UsersIcon },
-      { title: 'Clientes e locais', path: '/locais', icon: MapPinIcon, milestone: 'M5' },
+      { title: 'Clientes e locais', path: '/locais', icon: MapPinIcon },
       { title: 'Jornadas', path: '/jornadas', icon: CalendarClockIcon, milestone: 'M9' },
     ],
   },

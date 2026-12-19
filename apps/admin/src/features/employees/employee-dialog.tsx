@@ -17,13 +17,8 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import type { Establishment } from '@/features/companies/queries'
 import { ProblemError } from '@/lib/api/problem'
-import { formatCpf, formatPis, onlyDigits } from '@/lib/format'
-import {
-  type Employee,
-  useCreateEmployee,
-  useSupervisorOptions,
-  useUpdateEmployee,
-} from './queries'
+import { formatCpf, formatPis, onlyDigits, todayIso } from '@/lib/format'
+import { type Employee, useCreateEmployee, useActiveEmployees, useUpdateEmployee } from './queries'
 
 const PROBLEM_FIELDS: Record<string, FieldPath<EmployeeForm>> = {
   duplicate_cpf: 'cpf',
@@ -33,8 +28,6 @@ const PROBLEM_FIELDS: Record<string, FieldPath<EmployeeForm>> = {
   invalid_supervisor: 'supervisorId',
   weak_password: 'initialPassword',
 }
-
-const today = () => new Date().toISOString().slice(0, 10)
 
 const schema = z.object({
   fullName: z.string().trim().min(1, 'Informe o nome completo.').max(160),
@@ -51,7 +44,7 @@ const schema = z.object({
   admissionDate: z
     .string()
     .min(1, 'Informe a data de admissão.')
-    .refine((value) => value <= today(), 'A admissão não pode ser futura.'),
+    .refine((value) => value <= todayIso(), 'A admissão não pode ser futura.'),
   establishmentId: z.string().min(1, 'Selecione o estabelecimento.'),
   supervisorId: z.string(),
   initialPassword: z.string(),
@@ -100,7 +93,7 @@ function EmployeeFormContent({
   const editing = Boolean(employee)
   const create = useCreateEmployee()
   const update = useUpdateEmployee()
-  const supervisors = useSupervisorOptions()
+  const supervisors = useActiveEmployees()
   const pending = create.isPending || update.isPending
   const availableEstablishments = establishments.filter(
     (establishment) =>
@@ -238,7 +231,7 @@ function EmployeeFormContent({
           <Input
             id="admissionDate"
             type="date"
-            max={today()}
+            max={todayIso()}
             aria-invalid={Boolean(errors.admissionDate)}
             {...register('admissionDate')}
           />

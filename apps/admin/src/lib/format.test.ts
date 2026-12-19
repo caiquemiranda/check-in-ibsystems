@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatCnpj,
+  formatCoordinates,
+  formatDistance,
+  formatPeriod,
+  parseDecimal,
   formatCpf,
   formatDate,
   formatPis,
@@ -41,5 +45,19 @@ describe('document formatting', () => {
     expect(formatDate('2026-03-02')).toBe('02/03/2026')
     expect(formatDate(null)).toBe('')
     expect(onlyDigits('529.982.247-25')).toBe('52998224725')
+  })
+
+  it('formats coordinates, distances and periods', () => {
+    expect(formatCoordinates(-12.937, -38.4318)).toBe('-12.937000, -38.431800')
+    expect(formatCoordinates(undefined, 1)).toBe('—')
+    expect(formatDistance(42.6)).toBe('43 m')
+    expect(formatDistance(1830.4)).toBe('1,8 km')
+    expect(formatPeriod('2026-01-05', undefined)).toBe('05/01/2026 – sem término')
+    expect(formatPeriod('2026-01-05', '2026-06-30')).toBe('05/01/2026 – 30/06/2026')
+  })
+
+  it('parses decimals written with a comma', () => {
+    expect(parseDecimal(' -12,95 ')).toBe(-12.95)
+    expect(parseDecimal('abc')).toBeNaN()
   })
 })

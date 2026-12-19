@@ -40,7 +40,7 @@ export function useEmployees(filters: EmployeeFilters) {
   })
 }
 
-export function useSupervisorOptions() {
+export function useActiveEmployees() {
   const api = useApi()
   return useQuery({
     queryKey: [...EMPLOYEES, 'options'],
