@@ -12,5 +12,15 @@ public interface EmployeeDirectory {
 
     Map<UUID, EmployeeReference> findAll(Collection<UUID> employeeIds);
 
-    record EmployeeReference(UUID id, String fullName, String registration, ActivityStatus status) {}
+    Optional<EmployeeReference> findByUserId(UUID userId);
+
+    record EmployeeReference(
+            UUID id,
+            UUID userId,
+            UUID establishmentId,
+            String fullName,
+            String cpf,
+            String pis,
+            String registration,
+            ActivityStatus status) {}
 }

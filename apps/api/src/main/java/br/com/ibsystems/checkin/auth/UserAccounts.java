@@ -60,6 +60,11 @@ public class UserAccounts {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
+    public void endSessions(UUID userId) {
+        refreshTokens.revokeAllForUser(userId, clock.instant());
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
     public void resetPassword(UUID userId, String newPassword) {
         var user = find(userId);
         applyPassword(user, newPassword);

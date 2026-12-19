@@ -36,6 +36,24 @@ public class TestRegistry {
                         fullName, TestCpf.random(), System.nanoTime(), establishmentId, TestUsers.PASSWORD));
     }
 
+    public EmployeeAccount employeeAccount(String admin, String establishmentId, String fullName) throws Exception {
+        var registration = "R" + System.nanoTime();
+        var id = create(admin, "/api/v1/employees", """
+                {"fullName":"%s","cpf":"%s","registration":"%s","jobTitle":"Técnico",
+                 "admissionDate":"2026-01-05","establishmentId":"%s","initialPassword":"%s"}
+                """.formatted(
+                        fullName, TestCpf.random(), registration, establishmentId, TestUsers.PASSWORD));
+        var body = mvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identifier\":\"%s\",\"password\":\"%s\"}"
+                                .formatted(registration, TestUsers.PASSWORD)))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return new EmployeeAccount(id, registration, "Bearer " + JsonPath.read(body, "$.accessToken"));
+    }
+
     public String create(String admin, String path, String json) throws Exception {
         var body = mvc.perform(post(path)
                         .header(HttpHeaders.AUTHORIZATION, admin)
@@ -47,4 +65,6 @@ public class TestRegistry {
                 .getContentAsString();
         return JsonPath.read(body, "$.id");
     }
+
+    public record EmployeeAccount(String id, String registration, String bearer) {}
 }
