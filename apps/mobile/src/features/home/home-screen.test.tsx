@@ -1,5 +1,6 @@
 import { onlineManager } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import * as LocalAuthentication from 'expo-local-authentication'
 import * as Location from 'expo-location'
 import { ed25519 } from '@noble/curves/ed25519.js'
 import HomeScreen from '@/app/(app)/index'
@@ -52,6 +53,7 @@ const punch = {
 }
 
 const mocked = Location as jest.Mocked<typeof Location>
+const mockedAuth = LocalAuthentication as jest.Mocked<typeof LocalAuthentication>
 
 function grantLocation() {
   mocked.requestForegroundPermissionsAsync.mockResolvedValue({
@@ -241,6 +243,36 @@ describe('HomeScreen', () => {
     expect(screen.queryByText('Ponto registrado')).not.toBeOnTheScreen()
   })
 
+  it('asks for the employee identity before registering', async () => {
+    mockedAuth.getEnrolledLevelAsync.mockResolvedValue(
+      LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG,
+    )
+    mockedAuth.authenticateAsync.mockResolvedValueOnce({ success: false, error: 'user_cancel' })
+    const options = signedInRoutes({
+      'POST /api/v1/devices': () => json(device),
+      'GET /api/v1/punches/mine': () => json([]),
+      'POST /api/v1/punches': () => json(punch, 201),
+    })
+    await renderWithAuth(<HomeScreen />, options)
+
+    await screen.findByText('Confirmado')
+    await fireEvent.press(screen.getByRole('button', { name: 'REGISTRAR PONTO' }))
+
+    expect(
+      await screen.findByText(
+        'Registro cancelado. Confirme sua identidade para registrar o ponto.',
+      ),
+    ).toBeOnTheScreen()
+    expect(options.requests().some((request) => request.url.endsWith('/punches'))).toBe(false)
+
+    mockedAuth.authenticateAsync.mockResolvedValueOnce({ success: true })
+    await fireEvent.press(screen.getByRole('button', { name: 'REGISTRAR PONTO' }))
+
+    expect(await screen.findByText('Ponto registrado')).toBeOnTheScreen()
+    expect(mockedAuth.authenticateAsync).toHaveBeenCalledTimes(2)
+    mockedAuth.getEnrolledLevelAsync.mockResolvedValue(LocalAuthentication.SecurityLevel.NONE)
+  })
+
   it('saves the punch on the device when offline', async () => {
     jest.useRealTimers()
     onlineManager.setOnline(false)
@@ -322,5 +354,11 @@ describe('ProfileScreen', () => {
     expect(await screen.findByText(employee.name)).toBeOnTheScreen()
     expect(screen.getByText('***.982.247-**')).toBeOnTheScreen()
     expect(screen.getByText('1001')).toBeOnTheScreen()
+    expect(await screen.findByText('Sem bloqueio de tela')).toBeOnTheScreen()
+    expect(
+      screen.getByText(
+        'Ative o bloqueio de tela ou a biometria do aparelho para que cada registro de ponto seja confirmado por você.',
+      ),
+    ).toBeOnTheScreen()
   })
 })

@@ -44,7 +44,13 @@
           "locationWhenInUsePermission": "O Check-in IBSystems usa sua localização somente no momento em que você registra o ponto."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "O Check-in IBSystems usa o Face ID para confirmar sua identidade ao registrar o ponto."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
