@@ -7,6 +7,7 @@ import br.com.ibsystems.checkin.shared.domain.ActivityStatus;
 import br.com.ibsystems.checkin.shared.web.BusinessRuleException;
 import br.com.ibsystems.checkin.shared.web.ResourceNotFoundException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class DeviceService implements DeviceRegistry {
+
+    static final Duration REPLACEMENT_WINDOW = Duration.ofDays(7);
 
     private final DeviceRepository devices;
     private final EmployeeDirectory employees;
@@ -108,6 +111,16 @@ class DeviceService implements DeviceRegistry {
                         device.getStatus(),
                         device.getPublicKey(),
                         device.getCreatedAt()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isRecentReplacement(UUID deviceId, Instant at) {
+        return devices.findById(deviceId)
+                .filter(device -> device.getCreatedAt().isAfter(at.minus(REPLACEMENT_WINDOW)))
+                .map(device ->
+                        devices.existsByEmployeeIdAndCreatedAtBefore(device.getEmployeeId(), device.getCreatedAt()))
+                .orElse(false);
     }
 
     @Override
