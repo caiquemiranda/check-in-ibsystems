@@ -136,11 +136,29 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** Pesquisa marcações por período, funcionário, estabelecimento, local e alertas */
+    /** Pesquisa marcações por período, funcionário, estabelecimento, local, alertas, risco mínimo e situação da análise */
     get: operations['search']
     put?: never
     /** Registra uma marcação do funcionário autenticado; repetir o eventId devolve a mesma marcação */
     post: operations['record']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/punches/{punchId}/reviews': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Histórico de análises de uma marcação, da mais recente para a mais antiga */
+    get: operations['history']
+    put?: never
+    /** Registra a análise de uma marcação com risco; análises anteriores são preservadas */
+    post: operations['review']
     delete?: never
     options?: never
     head?: never
@@ -391,6 +409,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/time': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Horário oficial do servidor, usado pelo aplicativo como referência para marcações offline */
+    get: operations['now']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/punches/{id}': {
     parameters: {
       query?: never
@@ -605,6 +640,10 @@ export interface components {
       /** @enum {string} */
       locationStatus: 'GRANTED' | 'DENIED' | 'UNAVAILABLE'
       mockLocation?: boolean
+      offline?: boolean
+      /** Format: date-time */
+      trustedTime?: string
+      signature?: string
     }
     PunchView: {
       /** Format: uuid */
@@ -643,6 +682,10 @@ export interface components {
       radiusMeters?: number
       distanceMeters?: number
       insideGeofence?: boolean
+      offline?: boolean
+      /** Format: date-time */
+      trustedTime?: string
+      signatureValid?: boolean
       flags?: (
         | 'OUTSIDE_GEOFENCE'
         | 'NO_ASSIGNMENT'
@@ -651,9 +694,34 @@ export interface components {
         | 'MOCK_LOCATION'
         | 'UNVERIFIED_DEVICE'
         | 'CLOCK_DIVERGENCE'
+        | 'CLOCK_UNTRUSTED'
+        | 'OFFLINE'
+        | 'INVALID_SIGNATURE'
+        | 'NEW_DEVICE'
+        | 'IMPROBABLE_TRAVEL'
       )[]
+      /** Format: int32 */
+      riskScore?: number
+      /** @enum {string} */
+      riskLevel?: 'NORMAL' | 'ATTENTION' | 'REVIEW' | 'PRIORITY'
+      review?: components['schemas']['RiskReviewView']
       previousHash?: string
       hash?: string
+    }
+    RiskReviewView: {
+      /** Format: uuid */
+      id?: string
+      /** @enum {string} */
+      decision?: 'LEGITIMATE' | 'IRREGULAR'
+      note?: string
+      reviewerName?: string
+      /** Format: date-time */
+      reviewedAt?: string
+    }
+    ReviewRequest: {
+      /** @enum {string} */
+      decision: 'LEGITIMATE' | 'IRREGULAR'
+      note: string
     }
     CreateEstablishmentRequest: {
       /** Format: uuid */
@@ -775,6 +843,10 @@ export interface components {
       /** Format: int32 */
       radiusMeters?: number
       inside?: boolean
+    }
+    ServerTime: {
+      /** Format: date-time */
+      serverTime?: string
     }
     PageResponsePunchView: {
       content?: components['schemas']['PunchView'][]
@@ -1134,6 +1206,8 @@ export interface operations {
         establishmentId?: string
         workLocationId?: string
         flaggedOnly?: boolean
+        minRisk?: number
+        review?: 'ANY' | 'PENDING' | 'REVIEWED'
         page?: number
         size?: number
       }
@@ -1174,6 +1248,54 @@ export interface operations {
         }
         content: {
           '*/*': components['schemas']['PunchView']
+        }
+      }
+    }
+  }
+  history: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        punchId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RiskReviewView'][]
+        }
+      }
+    }
+  }
+  review: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        punchId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReviewRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['RiskReviewView']
         }
       }
     }
@@ -1640,6 +1762,26 @@ export interface operations {
         }
         content: {
           '*/*': components['schemas']['GeofenceResult']
+        }
+      }
+    }
+  }
+  now: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ServerTime']
         }
       }
     }
