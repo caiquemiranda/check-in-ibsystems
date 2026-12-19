@@ -1,8 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
 import { AuthProvider } from '@/features/auth/auth-provider'
+import { PunchSyncProvider } from '@/features/punch/punch-sync'
 import { createApiClient } from '@/lib/api/client'
+import { createQueryClient } from '@/lib/api/query-client'
 import { SessionStore } from '@/lib/auth/session'
 import { memoryTokenVault } from '@/lib/auth/token-vault'
 
@@ -40,11 +42,11 @@ export async function renderWithAuth(
   responses?.(fetchMock)
   const session = new SessionStore(memoryTokenVault(storedRefreshToken))
   const api = createApiClient(session, 'https://api.example.test', fetchMock as typeof fetch)
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const queryClient = createQueryClient(false)
   const result = await render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider api={api} session={session}>
-        {ui}
+        <PunchSyncProvider>{ui}</PunchSyncProvider>
       </AuthProvider>
     </QueryClientProvider>,
   )

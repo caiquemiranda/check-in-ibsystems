@@ -23,7 +23,7 @@ flowchart TD
 
 ## Armazenamento local
 
-SQLite com criptografia (SQLCipher ou equivalente).
+SQLite com criptografia (SQLCipher ou equivalente). A implementação usa um arquivo cifrado com XChaCha20-Poly1305 e chave no Keychain/Keystore, conforme a [ADR 0009](../adr/0009-offline-punch-storage.md).
 
 | Campo | Finalidade |
 | --- | --- |

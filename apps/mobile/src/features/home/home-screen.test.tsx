@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import * as Location from 'expo-location'
 import { ed25519 } from '@noble/curves/ed25519.js'
@@ -72,6 +73,7 @@ describe('HomeScreen', () => {
   afterEach(() => {
     jest.useRealTimers()
     trustedClock.reset()
+    onlineManager.setOnline(true)
   })
 
   it('greets the employee and shows the device and last punch', async () => {
@@ -237,6 +239,64 @@ describe('HomeScreen', () => {
       await screen.findByText('Este aparelho foi revogado. Procure o administrador.'),
     ).toBeOnTheScreen()
     expect(screen.queryByText('Ponto registrado')).not.toBeOnTheScreen()
+  })
+
+  it('saves the punch on the device when offline', async () => {
+    jest.useRealTimers()
+    onlineManager.setOnline(false)
+    await secureValue('checkin.profile').write(JSON.stringify(employee))
+    await deviceCache(employee.id).write(JSON.stringify(device))
+    const { fetchMock } = await renderWithAuth(<HomeScreen />, {
+      storedRefreshToken: 'refresh-0',
+      responses: (mock) => mock.mockRejectedValue(new TypeError('Network request failed')),
+    })
+
+    await screen.findByText('Modo offline')
+    const callsBefore = fetchMock.mock.calls.length
+    await fireEvent.press(screen.getByRole('button', { name: 'REGISTRAR PONTO' }))
+
+    expect(await screen.findByText('Ponto salvo no aparelho')).toBeOnTheScreen()
+    expect(screen.getByText('Capturada · precisão 14 m')).toBeOnTheScreen()
+    expect(screen.getByText('Aguardando conexão')).toBeOnTheScreen()
+    expect(
+      fetchMock.mock.calls
+        .slice(callsBefore)
+        .some(([input]) =>
+          String(input instanceof Request ? input.url : input).endsWith('/punches'),
+        ),
+    ).toBe(false)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Concluir' }))
+    expect(await screen.findByText('1 marcação aguardando envio')).toBeOnTheScreen()
+  })
+
+  it('keeps the punch when the connection drops and sends it later', async () => {
+    let available = false
+    const options = signedInRoutes({
+      'POST /api/v1/devices': () => json(device),
+      'GET /api/v1/punches/mine': () => json([]),
+      'POST /api/v1/punches': () => {
+        if (!available) throw new TypeError('Network request failed')
+        return json({ ...punch, flags: ['OFFLINE'] }, 201)
+      },
+    })
+    await renderWithAuth(<HomeScreen />, options)
+
+    await screen.findByText('Confirmado')
+    await fireEvent.press(screen.getByRole('button', { name: 'REGISTRAR PONTO' }))
+    expect(await screen.findByText('Ponto salvo no aparelho')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Concluir' }))
+
+    available = true
+    await fireEvent.press(await screen.findByRole('button', { name: 'Enviar agora' }))
+
+    expect(await screen.findByText('Nenhum registro pendente')).toBeOnTheScreen()
+    const sent = options
+      .requests()
+      .filter((request) => request.method === 'POST' && request.url.endsWith('/punches'))
+    const bodies = await Promise.all(sent.map((request) => request.json()))
+    expect(bodies.map((body) => body.offline)).toEqual([false, true])
+    expect(new Set(bodies.map((body) => body.eventId)).size).toBe(1)
   })
 })
 

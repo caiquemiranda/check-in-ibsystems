@@ -9,8 +9,10 @@ import { useAuth } from '@/features/auth/auth-context'
 import { type RegisteredDevice, useDevice } from '@/features/device/use-device'
 import { captureLocation } from '@/features/punch/location'
 import { PunchDetails } from '@/features/punch/punch-details'
+import { usePunchSync } from '@/features/punch/punch-sync'
 import { locationSummary } from '@/features/punch/punch-status'
 import { useMyPunches, useRegisterPunch } from '@/features/punch/queries'
+import { QueuedConfirmation } from '@/features/punch/queued-confirmation'
 import { useNow } from '@/hooks/use-now'
 import {
   firstName,
@@ -21,6 +23,12 @@ import {
   punchTime,
 } from '@/lib/format'
 import { colors, spacing, typography } from '@/theme'
+
+function syncLabel(pending: number, syncing: boolean): string {
+  if (syncing) return 'Enviando marcações…'
+  if (pending === 0) return 'Nenhum registro pendente'
+  return pending === 1 ? '1 marcação aguardando envio' : `${pending} marcações aguardando envio`
+}
 
 function deviceStatus(device: RegisteredDevice | undefined, failed: boolean) {
   if (failed) return { value: 'Não vinculado', tone: 'warning' as const }
@@ -39,6 +47,7 @@ export default function HomeScreen() {
   const device = useDevice()
   const punches = useMyPunches()
   const register = useRegisterPunch()
+  const sync = usePunchSync()
 
   const lastPunch = punches.data?.[0]
   const revoked = device.data?.status === 'REVOKED'
@@ -46,7 +55,7 @@ export default function HomeScreen() {
 
   function registerPunch() {
     if (!device.data?.id || register.isPending) return
-    register.mutate({ deviceId: device.data.id, location: captureLocation })
+    register.mutate({ deviceId: device.data.id, online, location: captureLocation })
   }
 
   return (
@@ -86,7 +95,7 @@ export default function HomeScreen() {
         <Notice
           tone="warning"
           title="Modo offline"
-          message="Sem conexão com o servidor. Seus dados e o vínculo do aparelho foram carregados deste aparelho."
+          message="Sem conexão com o servidor. Você pode registrar o ponto: a marcação fica salva neste aparelho e é enviada quando a conexão voltar."
         />
       )}
       {device.data?.status === 'PENDING' && (
@@ -144,10 +153,38 @@ export default function HomeScreen() {
             tone={locationSummary(lastPunch).tone}
           />
         )}
-        <StatusRow label="Sincronização" value="Nenhum registro pendente" tone="success" />
+        <StatusRow
+          label="Sincronização"
+          value={syncLabel(sync.pending.length, sync.syncing)}
+          tone={sync.pending.length > 0 ? 'warning' : 'success'}
+        />
+        {sync.pending.length > 0 && (
+          <Button
+            title={sync.syncing ? 'Enviando…' : 'Enviar agora'}
+            variant="secondary"
+            loading={sync.syncing}
+            disabled={sync.syncing}
+            onPress={() => void sync.syncNow()}
+          />
+        )}
       </Card>
 
-      <PunchDetails punch={register.data} onClose={() => register.reset()} />
+      {sync.rejected.length > 0 && (
+        <Notice
+          tone="danger"
+          title="Marcação recusada pelo servidor"
+          message={`${sync.rejected[0]!.lastError ?? ''} Confira no histórico e procure o administrador.`}
+        />
+      )}
+
+      <PunchDetails
+        punch={register.data?.kind === 'recorded' ? register.data.punch : undefined}
+        onClose={() => register.reset()}
+      />
+      <QueuedConfirmation
+        item={register.data?.kind === 'queued' ? register.data.item : undefined}
+        onClose={() => register.reset()}
+      />
     </Screen>
   )
 }
