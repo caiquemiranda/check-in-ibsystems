@@ -37,7 +37,7 @@ class EmployeeService implements EmployeeDirectory {
 
     @Transactional(readOnly = true)
     Page<Employee> search(String search, UUID establishmentId, ActivityStatus status, Pageable pageable) {
-        var term = search == null || search.isBlank() ? null : search.strip();
+        var term = search == null ? "" : search.strip();
         return employees.search(term, establishmentId, status, pageable);
     }
 

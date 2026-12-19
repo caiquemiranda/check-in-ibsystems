@@ -14,13 +14,17 @@ import br.com.ibsystems.checkin.support.TestRegistry;
 import br.com.ibsystems.checkin.support.TestUsers;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @IntegrationTest
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class EmployeeIntegrationTest {
 
     @Autowired
@@ -124,6 +128,30 @@ class EmployeeIntegrationTest {
                 .andExpect(jsonPath("$.totalPages").value(2))
                 .andExpect(jsonPath("$.content.length()").value(2))
                 .andExpect(jsonPath("$.content[0].fullName").value(unique + " Andrade"));
+    }
+
+    @Test
+    @Order(1)
+    void listsWithoutSearchTermAndFiltersByEstablishmentAndStatus() throws Exception {
+        registry.employee(admin, establishmentId, "Rita Moura");
+        registry.employee(admin, establishmentId, "Saulo Neri");
+
+        mvc.perform(get("/api/v1/employees").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/employees")
+                        .param("establishmentId", establishmentId)
+                        .param("status", "ACTIVE")
+                        .header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].fullName").value("Rita Moura"));
+        mvc.perform(get("/api/v1/employees")
+                        .param("search", "  ")
+                        .param("establishmentId", establishmentId)
+                        .param("status", "INACTIVE")
+                        .header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
     }
 
     @Test
