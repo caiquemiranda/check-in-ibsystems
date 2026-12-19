@@ -11,12 +11,13 @@ import { colors, spacing, typography } from '@/theme'
 import { flagMessages, locationSummary } from './punch-status'
 import type { Punch } from './queries'
 
-type PunchConfirmationProps = {
+type PunchDetailsProps = {
   punch: Punch | undefined
   onClose: () => void
+  variant?: 'confirmation' | 'details'
 }
 
-export function PunchConfirmation({ punch, onClose }: PunchConfirmationProps) {
+export function PunchDetails({ punch, onClose, variant = 'confirmation' }: PunchDetailsProps) {
   return (
     <Modal
       visible={Boolean(punch)}
@@ -24,12 +25,20 @@ export function PunchConfirmation({ punch, onClose }: PunchConfirmationProps) {
       presentationStyle="fullScreen"
       onRequestClose={onClose}
     >
-      {punch && <ConfirmationContent punch={punch} onClose={onClose} />}
+      {punch && <DetailsContent punch={punch} onClose={onClose} variant={variant} />}
     </Modal>
   )
 }
 
-function ConfirmationContent({ punch, onClose }: { punch: Punch; onClose: () => void }) {
+function DetailsContent({
+  punch,
+  onClose,
+  variant,
+}: {
+  punch: Punch
+  onClose: () => void
+  variant: 'confirmation' | 'details'
+}) {
   const now = useNow()
   const location = locationSummary(punch)
   const messages = flagMessages(punch)
@@ -39,10 +48,14 @@ function ConfirmationContent({ punch, onClose }: { punch: Punch; onClose: () => 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <View style={styles.icon}>
-            <Ionicons name="checkmark" size={40} color={colors.onPrimary} />
+            <Ionicons
+              name={variant === 'confirmation' ? 'checkmark' : 'time-outline'}
+              size={variant === 'confirmation' ? 40 : 32}
+              color={colors.onPrimary}
+            />
           </View>
           <Text style={styles.title} accessibilityRole="header">
-            Ponto registrado
+            {variant === 'confirmation' ? 'Ponto registrado' : 'Marcação'}
           </Text>
           <Text style={styles.day}>{punchDayLabel(punch.localDateTime ?? '', now)}</Text>
           <Text
@@ -58,6 +71,9 @@ function ConfirmationContent({ punch, onClose }: { punch: Punch; onClose: () => 
           <StatusRow label="Local" value={location.label} />
           <StatusRow label="Localização" value={location.detail} tone={location.tone} />
           <StatusRow label="Sincronização" value="Confirmada pelo servidor" tone="success" />
+          {variant === 'details' && punch.hash && (
+            <StatusRow label="Código de integridade" value={`${punch.hash.slice(0, 12)}…`} />
+          )}
         </Card>
 
         {messages.length > 0 && (
@@ -68,7 +84,7 @@ function ConfirmationContent({ punch, onClose }: { punch: Punch; onClose: () => 
           />
         )}
 
-        <Button title="Concluir" onPress={onClose} />
+        <Button title={variant === 'confirmation' ? 'Concluir' : 'Fechar'} onPress={onClose} />
       </ScrollView>
     </SafeAreaView>
   )

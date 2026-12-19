@@ -8,7 +8,7 @@ import { StatusRow } from '@/components/status-row'
 import { useAuth } from '@/features/auth/auth-context'
 import { type RegisteredDevice, useDevice } from '@/features/device/use-device'
 import { captureLocation } from '@/features/punch/location'
-import { PunchConfirmation } from '@/features/punch/punch-confirmation'
+import { PunchDetails } from '@/features/punch/punch-details'
 import { locationSummary } from '@/features/punch/punch-status'
 import { useMyPunches, useRegisterPunch } from '@/features/punch/queries'
 import { useNow } from '@/hooks/use-now'
@@ -140,7 +140,7 @@ export default function HomeScreen() {
         <StatusRow label="Sincronização" value="Nenhum registro pendente" tone="success" />
       </Card>
 
-      <PunchConfirmation punch={register.data} onClose={() => register.reset()} />
+      <PunchDetails punch={register.data} onClose={() => register.reset()} />
     </Screen>
   )
 }
