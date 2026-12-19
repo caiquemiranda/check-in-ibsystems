@@ -74,7 +74,9 @@ class PunchController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
-    @Operation(summary = "Pesquisa marcações por período, funcionário, estabelecimento, local, alertas e risco mínimo")
+    @Operation(
+            summary =
+                    "Pesquisa marcações por período, funcionário, estabelecimento, local, alertas, risco mínimo e situação da análise")
     PageResponse<PunchView> search(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
@@ -83,9 +85,11 @@ class PunchController {
             @RequestParam(required = false) UUID workLocationId,
             @RequestParam(defaultValue = "false") boolean flaggedOnly,
             @RequestParam(defaultValue = "0") @Min(0) @Max(100) int minRisk,
+            @RequestParam(defaultValue = "ANY") ReviewStatus review,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
-        var filter = new PunchFilter(from, to, employeeId, establishmentId, workLocationId, flaggedOnly, minRisk);
+        var filter =
+                new PunchFilter(from, to, employeeId, establishmentId, workLocationId, flaggedOnly, minRisk, review);
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "punchedAt", "nsr"));
         var result = service.search(filter, pageable);
         return PageResponse.from(result, view -> view);

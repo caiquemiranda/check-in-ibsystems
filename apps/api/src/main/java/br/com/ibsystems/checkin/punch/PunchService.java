@@ -23,12 +23,15 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BinaryOperator;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -50,6 +53,7 @@ class PunchService {
     private final WorkplaceLocator workplaces;
     private final Clock clock;
     private final EntityManager entityManager;
+    private final RiskReviewRepository reviews;
 
     PunchService(
             TimePunchRepository punches,
@@ -59,7 +63,8 @@ class PunchService {
             DeviceRegistry devices,
             WorkplaceLocator workplaces,
             Clock clock,
-            EntityManager entityManager) {
+            EntityManager entityManager,
+            RiskReviewRepository reviews) {
         this.punches = punches;
         this.sequences = sequences;
         this.employees = employees;
@@ -68,6 +73,7 @@ class PunchService {
         this.workplaces = workplaces;
         this.clock = clock;
         this.entityManager = entityManager;
+        this.reviews = reviews;
     }
 
     @Transactional
@@ -230,6 +236,7 @@ class PunchService {
                 filter.workLocationId(),
                 filter.flaggedOnly(),
                 filter.minRisk(),
+                filter.review().name(),
                 pageable);
         var views = describe(page.getContent()).iterator();
         return page.map(punch -> views.next());
@@ -254,11 +261,18 @@ class PunchService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList());
+        Map<UUID, RiskReview> latestReviews =
+                reviews.findByPunchIdIn(found.stream().map(TimePunch::getId).toList()).stream()
+                        .collect(Collectors.toMap(
+                                RiskReview::getPunchId,
+                                review -> review,
+                                BinaryOperator.maxBy(Comparator.comparing(RiskReview::getReviewedAt))));
         return found.stream()
                 .map(punch -> PunchView.of(
                         punch,
                         employeesById.get(punch.getEmployeeId()),
-                        punch.getWorkLocationId() == null ? null : workplacesById.get(punch.getWorkLocationId())))
+                        punch.getWorkLocationId() == null ? null : workplacesById.get(punch.getWorkLocationId()),
+                        latestReviews.get(punch.getId())))
                 .toList();
     }
 
@@ -305,7 +319,8 @@ class PunchService {
             UUID establishmentId,
             UUID workLocationId,
             boolean flaggedOnly,
-            int minRisk) {}
+            int minRisk,
+            ReviewStatus review) {}
 
     record Recorded(TimePunch punch, boolean created) {}
 }
