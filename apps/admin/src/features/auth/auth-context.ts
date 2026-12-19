@@ -22,6 +22,10 @@ export function canAccessPanel(user: CurrentUser | null | undefined): boolean {
   return user?.roles?.some((role) => PANEL_ROLES.includes(role)) ?? false
 }
 
+export function isAdmin(user: CurrentUser | null | undefined): boolean {
+  return user?.roles?.includes('ADMIN') ?? false
+}
+
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext)
   if (!context) {
