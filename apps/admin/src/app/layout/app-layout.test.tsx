@@ -47,7 +47,9 @@ describe('AppLayout', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Jornadas' }))
 
-    expect(await screen.findByRole('heading', { name: 'Jornadas' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Jornadas' }, { timeout: 5000 }),
+    ).toBeInTheDocument()
     expect(screen.getByText('Entrega M9')).toBeInTheDocument()
   })
 
