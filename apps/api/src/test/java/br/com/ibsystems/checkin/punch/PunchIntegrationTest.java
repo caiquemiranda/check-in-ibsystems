@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.com.ibsystems.checkin.auth.Role;
+import br.com.ibsystems.checkin.punch.Draft.Position;
 import br.com.ibsystems.checkin.support.IntegrationTest;
 import br.com.ibsystems.checkin.support.TestDeviceKeys;
 import br.com.ibsystems.checkin.support.TestRegistry;
@@ -24,8 +25,10 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
@@ -42,8 +45,10 @@ import org.springframework.test.web.servlet.ResultActions;
 @IntegrationTest
 class PunchIntegrationTest {
 
-    static final String INSIDE = "\"latitude\":-12.937800,\"longitude\":-38.432100,\"accuracyMeters\":12";
-    static final String OUTSIDE = "\"latitude\":-12.950000,\"longitude\":-38.440000,\"accuracyMeters\":8";
+    static final Position INSIDE = new Position(-12.9378, -38.4321, 12.0);
+    static final Position OUTSIDE = new Position(-12.95, -38.44, 8.0);
+
+    final Map<String, TestDeviceKeys> keys = new ConcurrentHashMap<>();
 
     @Autowired
     MockMvc mvc;
@@ -89,7 +94,9 @@ class PunchIntegrationTest {
                 .andExpect(jsonPath("$.distanceMeters", closeTo(55.0, 10.0)))
                 .andExpect(jsonPath("$.employeeName").value("Carlos Souza"))
                 .andExpect(jsonPath("$.timeZone").value("America/Bahia"))
-                .andExpect(jsonPath("$.previousHash").value("0".repeat(64))));
+                .andExpect(jsonPath("$.previousHash").value("0".repeat(64)))
+                .andExpect(jsonPath("$.signatureValid").value(true))
+                .andExpect(jsonPath("$.offline").value(false)));
 
         punch(employee.bearer(), deviceId, UUID.randomUUID(), INSIDE, "GRANTED")
                 .andExpect(status().isCreated())
@@ -114,7 +121,7 @@ class PunchIntegrationTest {
                 .andExpect(jsonPath("$.insideGeofence").value(false))
                 .andExpect(jsonPath("$.workLocationName").value("Casa de máquinas"));
 
-        punch(employee.bearer(), deviceId, UUID.randomUUID(), "\"latitude\":null", "DENIED")
+        punch(employee.bearer(), deviceId, UUID.randomUUID(), null, "DENIED")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.flags", containsInAnyOrder("NO_LOCATION")))
                 .andExpect(jsonPath("$.latitude").doesNotExist())
@@ -127,14 +134,11 @@ class PunchIntegrationTest {
         var unassigned = registry.employeeAccount(admin, establishmentId, "Ana Ribeiro");
         var device = device(unassigned.bearer(), "phone-ana");
 
-        mvc.perform(post("/api/v1/punches")
-                        .header(HttpHeaders.AUTHORIZATION, unassigned.bearer())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"eventId":"%s","deviceId":"%s","capturedAt":"%s","latitude":-12.9378,
-                                 "longitude":-38.4321,"accuracyMeters":250,"locationStatus":"GRANTED","mockLocation":true}
-                                """.formatted(
-                                        UUID.randomUUID(), device, Instant.now().minus(1, ChronoUnit.HOURS))))
+        send(
+                        unassigned.bearer(),
+                        Draft.of(device, new Position(-12.9378, -38.4321, 250.0), "GRANTED")
+                                .capturedAt(Instant.now().minus(1, ChronoUnit.HOURS))
+                                .mock())
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath(
                         "$.flags",
@@ -282,6 +286,95 @@ class PunchIntegrationTest {
         assertThat(brokenLinks).isZero();
     }
 
+    @Test
+    void flagsUnsignedTamperedOrForeignSignatures() throws Exception {
+        send(employee.bearer(), Draft.of(deviceId, INSIDE, "GRANTED").signedWith(""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.signatureValid").value(false))
+                .andExpect(jsonPath("$.flags", containsInAnyOrder("INVALID_SIGNATURE")));
+
+        var signed = Draft.of(deviceId, INSIDE, "GRANTED");
+        var signature = keys.get(deviceId).sign(PunchSignature.message(signed.command()));
+        send(
+                        employee.bearer(),
+                        Draft.of(deviceId, OUTSIDE, "GRANTED")
+                                .eventId(signed.eventId())
+                                .signedWith(signature))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.flags", containsInAnyOrder("OUTSIDE_GEOFENCE", "INVALID_SIGNATURE")));
+
+        var foreign = Draft.of(deviceId, INSIDE, "GRANTED");
+        send(
+                        employee.bearer(),
+                        foreign.signedWith(TestDeviceKeys.generate().sign(PunchSignature.message(foreign.command()))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.flags", containsInAnyOrder("INVALID_SIGNATURE")));
+    }
+
+    @Test
+    void recordsOfflinePunchesAtTheTrustedTimeOfTheEvent() throws Exception {
+        var trusted = Instant.now().minus(2, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MILLIS);
+        var created = body(send(
+                        employee.bearer(),
+                        Draft.of(deviceId, INSIDE, "GRANTED")
+                                .capturedAt(trusted.plusSeconds(12))
+                                .offline(trusted))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.offline").value(true))
+                .andExpect(jsonPath("$.signatureValid").value(true))
+                .andExpect(jsonPath("$.flags", containsInAnyOrder("OFFLINE"))));
+
+        assertThat(Instant.parse(JsonPath.read(created, "$.punchedAt")))
+                .isEqualTo(trusted.truncatedTo(ChronoUnit.SECONDS));
+        assertThat(Instant.parse(JsonPath.read(created, "$.trustedTime"))).isEqualTo(trusted);
+        assertThat(Instant.parse(JsonPath.read(created, "$.receivedAt"))).isAfter(trusted.plus(1, ChronoUnit.HOURS));
+    }
+
+    @Test
+    void flagsOfflinePunchesWithoutReliableTime() throws Exception {
+        var captured = Instant.now().minus(3, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MILLIS);
+        var untrusted = body(send(
+                        employee.bearer(),
+                        Draft.of(deviceId, INSIDE, "GRANTED")
+                                .capturedAt(captured)
+                                .offline(null))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.flags", containsInAnyOrder("OFFLINE", "CLOCK_UNTRUSTED"))));
+        assertThat(Instant.parse(JsonPath.read(untrusted, "$.punchedAt")))
+                .isEqualTo(captured.truncatedTo(ChronoUnit.SECONDS));
+
+        var trusted = Instant.now().minus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MILLIS);
+        var diverging = body(send(
+                        employee.bearer(),
+                        Draft.of(deviceId, INSIDE, "GRANTED")
+                                .capturedAt(Instant.now())
+                                .offline(trusted))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.flags", containsInAnyOrder("OFFLINE", "CLOCK_DIVERGENCE"))));
+        assertThat(Instant.parse(JsonPath.read(diverging, "$.punchedAt")))
+                .isEqualTo(trusted.truncatedTo(ChronoUnit.SECONDS));
+
+        var future = Instant.now().plus(1, ChronoUnit.HOURS);
+        var clamped = body(send(
+                        employee.bearer(),
+                        Draft.of(deviceId, INSIDE, "GRANTED").capturedAt(future).offline(future))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.flags", containsInAnyOrder("OFFLINE", "CLOCK_DIVERGENCE"))));
+        assertThat(Instant.parse(JsonPath.read(clamped, "$.punchedAt")))
+                .isBefore(Instant.now().plusSeconds(1));
+    }
+
+    @Test
+    void exposesTheServerTimeToAuthenticatedClients() throws Exception {
+        var before = Instant.now().minusSeconds(1);
+        var response = body(mvc.perform(get("/api/v1/time").header(HttpHeaders.AUTHORIZATION, employee.bearer()))
+                .andExpect(status().isOk()));
+        assertThat(Instant.parse(JsonPath.read(response, "$.serverTime")))
+                .isBetween(before, Instant.now().plusSeconds(1));
+
+        mvc.perform(get("/api/v1/time")).andExpect(status().isUnauthorized());
+    }
+
     private void assign(String employeeId) throws Exception {
         registry.create(admin, "/api/v1/assignments", """
                 {"employeeId":"%s","workLocationId":"%s","validFrom":"2026-01-01"}
@@ -289,27 +382,35 @@ class PunchIntegrationTest {
     }
 
     private String device(String bearer, String installationId) throws Exception {
+        var deviceKeys = TestDeviceKeys.generate();
         var body = mvc.perform(post("/api/v1/devices")
                         .header(HttpHeaders.AUTHORIZATION, bearer)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"installationId":"%s","publicKey":"%s","platform":"ANDROID"}
-                                """.formatted(
-                                installationId, TestDeviceKeys.generate().publicKey())))
+                                """.formatted(installationId, deviceKeys.publicKey())))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        return JsonPath.read(body, "$.id");
+        String id = JsonPath.read(body, "$.id");
+        keys.put(id, deviceKeys);
+        return id;
     }
 
-    private ResultActions punch(String bearer, String device, UUID eventId, String location, String status)
+    private ResultActions punch(String bearer, String device, UUID eventId, Position position, String status)
             throws Exception {
+        return send(bearer, Draft.of(device, position, status).eventId(eventId));
+    }
+
+    ResultActions send(String bearer, Draft draft) throws Exception {
+        var deviceKeys = keys.get(draft.deviceId().toString());
+        var signature = draft.signature() != null
+                ? draft.signature()
+                : deviceKeys == null ? null : deviceKeys.sign(PunchSignature.message(draft.command()));
         return mvc.perform(post("/api/v1/punches")
                 .header(HttpHeaders.AUTHORIZATION, bearer)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"eventId":"%s","deviceId":"%s","capturedAt":"%s",%s,"locationStatus":"%s"}
-                        """.formatted(eventId, device, Instant.now(), location, status)));
+                .content(draft.json(signature)));
     }
 
     private static String body(ResultActions result) throws Exception {
