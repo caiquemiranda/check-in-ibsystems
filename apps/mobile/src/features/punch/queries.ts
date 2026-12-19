@@ -1,15 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Crypto from 'expo-crypto'
 import { useApi } from '@/lib/api/api-context'
-import type { components } from '@/lib/api/schema'
 import { trustedClock } from '@/lib/clock/trusted-clock'
 import { loadDeviceIdentity } from '@/lib/device/identity'
+import { useAuth } from '@/features/auth/auth-context'
+import { localDateTime } from '@/lib/format'
+import { MY_PUNCHES_KEY, type Punch } from './keys'
 import type { CapturedLocation } from './location'
+import type { QueuedPunch } from './offline-queue'
+import { usePunchSync } from './punch-sync'
 import { signPunch, type SignedFields } from './signature'
 
-export type Punch = components['schemas']['PunchView']
-
-export const MY_PUNCHES_KEY = ['punches', 'mine'] as const
+export { MY_PUNCHES_KEY, type Punch } from './keys'
 
 export function useMyPunches() {
   const api = useApi()
@@ -27,8 +29,12 @@ export function useMyPunches() {
 
 type RegisterPunchInput = {
   deviceId: string
+  online: boolean
   location: () => Promise<CapturedLocation>
 }
+
+export type RegisterOutcome =
+  { kind: 'recorded'; punch: Punch } | { kind: 'queued'; item: QueuedPunch }
 
 export class PunchError extends Error {
   constructor(
@@ -39,20 +45,29 @@ export class PunchError extends Error {
   }
 }
 
+const NOT_SAVED =
+  'Sem conexão com o servidor e não foi possível salvar a marcação no aparelho. Tente novamente.'
+
 export function useRegisterPunch() {
   const api = useApi()
   const queryClient = useQueryClient()
+  const { user } = useAuth()
+  const { queue } = usePunchSync()
   return useMutation({
-    mutationFn: async ({ deviceId, location }: RegisterPunchInput): Promise<Punch> => {
+    mutationFn: async ({
+      deviceId,
+      online,
+      location,
+    }: RegisterPunchInput): Promise<RegisterOutcome> => {
       const eventId = Crypto.randomUUID()
-      const capturedAt = new Date().toISOString()
-      const trustedTime = trustedClock.now()?.toISOString()
+      const capturedAt = new Date()
+      const trusted = trustedClock.now()
       const captured = await location()
       const fields: SignedFields = {
         eventId,
         deviceId,
-        capturedAt,
-        ...(trustedTime ? { trustedTime } : {}),
+        capturedAt: capturedAt.toISOString(),
+        ...(trusted ? { trustedTime: trusted.toISOString() } : {}),
         offline: false,
         locationStatus: captured.status,
         mockLocation: captured.mocked,
@@ -64,6 +79,15 @@ export function useRegisterPunch() {
             }
           : {}),
       }
+      const queued = await queue
+        .add(fields, user?.id ?? '', localDateTime(trusted ?? capturedAt))
+        .catch(() => null)
+      const keep = (): RegisterOutcome => {
+        if (!queued) throw new PunchError(NOT_SAVED, 'network')
+        return { kind: 'queued', item: queued }
+      }
+      if (!online) return keep()
+
       const identity = await loadDeviceIdentity()
       const body = {
         ...fields,
@@ -74,25 +98,26 @@ export function useRegisterPunch() {
       try {
         result = await api.POST('/api/v1/punches', { body })
       } catch {
-        throw new PunchError(
-          'Sem conexão com o servidor. A marcação não foi registrada; tente novamente.',
-          'network',
-        )
+        return keep()
       }
-      const { data, error } = result
-      if (!data) {
-        const problem = error as { detail?: string; code?: string } | undefined
-        throw new PunchError(
-          problem?.detail ?? 'Não foi possível registrar o ponto. Tente novamente.',
-          problem?.code,
-        )
+      const { data, error, response } = result
+      if (data) {
+        if (queued) await queue.remove(eventId)
+        return { kind: 'recorded', punch: data }
       }
-      return data
+      if (response.status >= 500) return keep()
+      if (queued) await queue.remove(eventId)
+      const problem = error as { detail?: string; code?: string } | undefined
+      throw new PunchError(
+        problem?.detail ?? 'Não foi possível registrar o ponto. Tente novamente.',
+        problem?.code,
+      )
     },
-    onSuccess: (punch) => {
+    onSuccess: (outcome) => {
+      if (outcome.kind !== 'recorded') return
       queryClient.setQueryData<Punch[]>(MY_PUNCHES_KEY, (current) => [
-        punch,
-        ...(current ?? []).filter((item) => item.id !== punch.id),
+        outcome.punch,
+        ...(current ?? []).filter((item) => item.id !== outcome.punch.id),
       ])
     },
   })
