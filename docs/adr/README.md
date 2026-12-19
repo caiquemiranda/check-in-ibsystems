@@ -11,6 +11,7 @@ Registros no formato ADR (Architecture Decision Record). Uma decisão aceita nã
 | [0005](0005-location-contingency.md) | GPS obrigatório com contingência | Aceito |
 | [0006](0006-native-biometrics.md) | Biometria nativa do aparelho | Aceito |
 | [0007](0007-web-session-storage.md) | Armazenamento de sessão no painel web | Aceito |
+| [0008](0008-device-binding.md) | Vínculo do aparelho do funcionário | Aceito |
 
 ## Modelo
 
