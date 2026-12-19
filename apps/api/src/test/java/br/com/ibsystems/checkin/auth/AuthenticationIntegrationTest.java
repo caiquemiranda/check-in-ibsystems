@@ -69,6 +69,20 @@ class AuthenticationIntegrationTest {
     }
 
     @Test
+    void authenticatesWithARegistrationThatLooksLikeACpf() throws Exception {
+        var cpfLikeRegistration = "R" + TestCpf.random();
+        users.save(User.create(
+                TestCpf.random(),
+                cpfLikeRegistration,
+                "Ana Ribeiro",
+                passwordEncoder.encode(PASSWORD),
+                Set.of(Role.EMPLOYEE),
+                Instant.now()));
+
+        login(cpfLikeRegistration, PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
     void rejectsWrongPasswordWithoutRevealingAccount() throws Exception {
         login(cpf, "senha-errada")
                 .andExpect(status().isUnauthorized())
