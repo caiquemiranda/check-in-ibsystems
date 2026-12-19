@@ -132,6 +132,19 @@ public class User {
         updatedAt = now;
     }
 
+    void activate(Instant now) {
+        status = UserStatus.ACTIVE;
+        failedLoginAttempts = 0;
+        lockedUntil = null;
+        updatedAt = now;
+    }
+
+    void updateProfile(String fullName, String registration, Instant now) {
+        this.fullName = fullName;
+        this.registration = registration;
+        this.updatedAt = now;
+    }
+
     public UUID getId() {
         return id;
     }
