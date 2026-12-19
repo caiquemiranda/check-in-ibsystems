@@ -104,7 +104,10 @@ public class AuthenticationService {
             return Optional.empty();
         }
         if (Cpf.isValid(identifier)) {
-            return users.findByCpf(Cpf.normalize(identifier));
+            var byCpf = users.findByCpf(Cpf.normalize(identifier));
+            if (byCpf.isPresent()) {
+                return byCpf;
+            }
         }
         return users.findByRegistration(identifier.trim());
     }
