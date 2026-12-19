@@ -46,15 +46,15 @@ export function onlyDigits(value: string): string {
 }
 
 export function formatCoordinates(
-  latitude: number | undefined,
-  longitude: number | undefined,
+  latitude: number | null | undefined,
+  longitude: number | null | undefined,
 ): string {
-  if (latitude === undefined || longitude === undefined) return '—'
+  if (latitude == null || longitude == null) return '—'
   return `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`
 }
 
-export function formatDistance(meters: number | undefined): string {
-  if (meters === undefined) return '—'
+export function formatDistance(meters: number | null | undefined): string {
+  if (meters == null) return '—'
   if (meters < 1000) return `${Math.round(meters)} m`
   return `${(meters / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`
 }
@@ -71,4 +71,32 @@ export function todayIso(): string {
   const now = new Date()
   const offset = now.getTimezoneOffset() * 60_000
   return new Date(now.getTime() - offset).toISOString().slice(0, 10)
+}
+
+export function shiftIsoDate(isoDate: string, days: number): string {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  const date = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1))
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+export function formatLocalDateTime(value: string | undefined): string {
+  if (!value) return '—'
+  const [date = '', time = ''] = value.split('T')
+  return `${formatDate(date)} ${time.slice(0, 8)}`
+}
+
+const instant = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'short',
+  timeStyle: 'medium',
+  timeZone: 'America/Sao_Paulo',
+})
+
+export function formatInstant(value: string | undefined): string {
+  if (!value) return '—'
+  return `${instant.format(new Date(value))} (Brasília)`
+}
+
+export function mapUrl(latitude: number, longitude: number): string {
+  return `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`
 }
