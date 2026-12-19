@@ -44,3 +44,31 @@ export function formatDate(value: string | null | undefined): string {
 export function onlyDigits(value: string): string {
   return value.replace(/\D/g, '')
 }
+
+export function formatCoordinates(
+  latitude: number | undefined,
+  longitude: number | undefined,
+): string {
+  if (latitude === undefined || longitude === undefined) return '—'
+  return `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`
+}
+
+export function formatDistance(meters: number | undefined): string {
+  if (meters === undefined) return '—'
+  if (meters < 1000) return `${Math.round(meters)} m`
+  return `${(meters / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`
+}
+
+export function formatPeriod(from: string | undefined, until: string | undefined): string {
+  return `${formatDate(from)} – ${until ? formatDate(until) : 'sem término'}`
+}
+
+export function parseDecimal(value: string): number {
+  return Number(value.trim().replace(',', '.'))
+}
+
+export function todayIso(): string {
+  const now = new Date()
+  const offset = now.getTimezoneOffset() * 60_000
+  return new Date(now.getTime() - offset).toISOString().slice(0, 10)
+}
