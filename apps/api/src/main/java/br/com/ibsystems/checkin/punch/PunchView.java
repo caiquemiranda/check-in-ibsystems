@@ -38,10 +38,11 @@ record PunchView(
         List<PunchFlag> flags,
         int riskScore,
         RiskLevel riskLevel,
+        RiskReviewView review,
         String previousHash,
         String hash) {
 
-    static PunchView of(TimePunch punch, EmployeeReference employee, Workplace workplace) {
+    static PunchView of(TimePunch punch, EmployeeReference employee, Workplace workplace, RiskReview review) {
         return new PunchView(
                 punch.getId(),
                 punch.getNsr(),
@@ -72,6 +73,7 @@ record PunchView(
                 punch.getFlags().stream().sorted().toList(),
                 punch.getRiskScore(),
                 RiskLevel.of(punch.getRiskScore()),
+                RiskReviewView.of(review),
                 punch.getPreviousHash(),
                 punch.getHash());
     }

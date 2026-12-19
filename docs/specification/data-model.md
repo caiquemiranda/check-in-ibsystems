@@ -35,7 +35,7 @@ Banco principal PostgreSQL com PostGIS. Migrações versionadas com Flyway.
 | Tabela | Responsabilidade |
 | --- | --- |
 | `punch_evidence` | Evidências complementares |
-| `risk_events` | Ocorrências de segurança |
+| `risk_reviews` | Análises das marcações com risco, somente inclusão |
 | `sync_events` | Histórico de sincronização |
 | `adjustment_requests` | Solicitações de ajuste |
 | `punch_adjustments` | Tratamentos efetuados |

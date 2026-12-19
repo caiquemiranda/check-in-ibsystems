@@ -33,6 +33,9 @@ interface TimePunchRepository extends JpaRepository<TimePunch, UUID> {
               and (:workLocationId is null or p.workLocationId = :workLocationId)
               and (:flaggedOnly = false or p.flagged = true)
               and p.riskScore >= :minRisk
+              and (:review = 'ANY'
+                or (:review = 'PENDING' and not exists (select 1 from RiskReview r where r.punchId = p.id))
+                or (:review = 'REVIEWED' and exists (select 1 from RiskReview r where r.punchId = p.id)))
             """)
     Page<TimePunch> search(
             LocalDateTime from,
@@ -42,5 +45,6 @@ interface TimePunchRepository extends JpaRepository<TimePunch, UUID> {
             UUID workLocationId,
             boolean flaggedOnly,
             int minRisk,
+            String review,
             Pageable pageable);
 }
