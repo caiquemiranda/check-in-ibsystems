@@ -65,6 +65,15 @@ A execução em segundo plano é limitada, principalmente no iOS. O produto não
 
 O Anexo IX exige sincronismo com a Hora Legal Brasileira com variação máxima de 30 segundos e exibição de horas, minutos e segundos no coletor conectado. O atendimento em condição offline deve ser comprovado nos testes de conformidade.
 
+## Aparelho revogado
+
+A revogação acontece quando o administrador revoga o aparelho, por perda ou roubo, ou quando aprova um aparelho novo do mesmo funcionário.
+
+- As sessões do funcionário são encerradas e o aplicativo do aparelho revogado bloqueia novos registros.
+- A API recusa marcações desse aparelho com `422 device_revoked`, inclusive as que estavam na fila offline.
+- No aparelho, as marcações recusadas permanecem no histórico como "Recusada", com o motivo, até o funcionário descartá-las.
+- O funcionário informa o horário ao RH, que registra o ajuste com justificativa (M9). A marcação recusada não recebe NSR.
+
 ## Limitação conhecida
 
 Marcações que nunca chegaram ao servidor não podem ser recuperadas após a destruição do armazenamento local (desinstalação ou perda do aparelho).
