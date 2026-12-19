@@ -129,6 +129,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/punches': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Pesquisa marcações por período, funcionário, estabelecimento, local e alertas */
+    get: operations['search']
+    put?: never
+    /** Registra uma marcação do funcionário autenticado; repetir o eventId devolve a mesma marcação */
+    post: operations['record']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/establishments': {
     parameters: {
       query?: never
@@ -155,10 +173,62 @@ export interface paths {
       cookie?: never
     }
     /** Pesquisa funcionários por nome, CPF ou matrícula */
-    get: operations['search']
+    get: operations['search_1']
     put?: never
     /** Cadastra um funcionário e cria o acesso ao aplicativo */
     post: operations['create_2']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/devices': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Lista os aparelhos de um funcionário */
+    get: operations['list_2']
+    put?: never
+    /** Vincula o aparelho ao funcionário autenticado ou confirma um vínculo existente */
+    post: operations['register']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/devices/{id}/revoke': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Revoga um aparelho e encerra as sessões do funcionário */
+    post: operations['revoke']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/devices/{id}/approve': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Aprova um aparelho e revoga o anterior do funcionário */
+    post: operations['approve']
     delete?: never
     options?: never
     head?: never
@@ -173,7 +243,7 @@ export interface paths {
       cookie?: never
     }
     /** Lista as empresas */
-    get: operations['list_2']
+    get: operations['list_3']
     put?: never
     /** Cadastra uma empresa */
     post: operations['create_3']
@@ -191,7 +261,7 @@ export interface paths {
       cookie?: never
     }
     /** Lista os clientes */
-    get: operations['list_3']
+    get: operations['list_4']
     put?: never
     /** Cadastra um cliente */
     post: operations['create_4']
@@ -277,7 +347,7 @@ export interface paths {
       cookie?: never
     }
     /** Lista os vínculos de um funcionário ou de um local de trabalho */
-    get: operations['list_4']
+    get: operations['list_5']
     put?: never
     /** Vincula um funcionário a um local de trabalho */
     post: operations['assign']
@@ -313,6 +383,40 @@ export interface paths {
     }
     /** Calcula a distância de um ponto ao local e indica se está dentro do raio */
     get: operations['geofence']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/punches/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Detalhe de uma marcação, com hash e evidências */
+    get: operations['get_5']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/punches/mine': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Marcações do funcionário autenticado no período (padrão: últimos 30 dias) */
+    get: operations['mine']
     put?: never
     post?: never
     delete?: never
@@ -485,6 +589,72 @@ export interface components {
       /** Format: date */
       validUntil?: string
     }
+    PunchRequest: {
+      /** Format: uuid */
+      eventId: string
+      /** Format: uuid */
+      deviceId: string
+      /** Format: date-time */
+      capturedAt: string
+      /** Format: double */
+      latitude?: number
+      /** Format: double */
+      longitude?: number
+      /** Format: double */
+      accuracyMeters?: number
+      /** @enum {string} */
+      locationStatus: 'GRANTED' | 'DENIED' | 'UNAVAILABLE'
+      mockLocation?: boolean
+    }
+    PunchView: {
+      /** Format: uuid */
+      id?: string
+      /** Format: int64 */
+      nsr?: number
+      /** Format: uuid */
+      eventId?: string
+      /** Format: uuid */
+      employeeId?: string
+      employeeName?: string
+      employeeRegistration?: string
+      /** Format: uuid */
+      establishmentId?: string
+      /** Format: uuid */
+      deviceId?: string
+      /** Format: date-time */
+      punchedAt?: string
+      /** Format: date-time */
+      localDateTime?: string
+      timeZone?: string
+      /** Format: date-time */
+      capturedAt?: string
+      /** Format: date-time */
+      receivedAt?: string
+      latitude?: number
+      longitude?: number
+      accuracyMeters?: number
+      /** @enum {string} */
+      locationStatus?: 'GRANTED' | 'DENIED' | 'UNAVAILABLE'
+      /** Format: uuid */
+      workLocationId?: string
+      workLocationName?: string
+      clientName?: string
+      /** Format: int32 */
+      radiusMeters?: number
+      distanceMeters?: number
+      insideGeofence?: boolean
+      flags?: (
+        | 'OUTSIDE_GEOFENCE'
+        | 'NO_ASSIGNMENT'
+        | 'NO_LOCATION'
+        | 'LOW_ACCURACY'
+        | 'MOCK_LOCATION'
+        | 'UNVERIFIED_DEVICE'
+        | 'CLOCK_DIVERGENCE'
+      )[]
+      previousHash?: string
+      hash?: string
+    }
     CreateEstablishmentRequest: {
       /** Format: uuid */
       companyId: string
@@ -510,6 +680,34 @@ export interface components {
       /** Format: uuid */
       supervisorId?: string
       initialPassword: string
+    }
+    RegisterDeviceRequest: {
+      installationId: string
+      publicKey: string
+      /** @enum {string} */
+      platform: 'ANDROID' | 'IOS' | 'WEB'
+      model?: string
+      appVersion?: string
+    }
+    DeviceResponse: {
+      /** Format: uuid */
+      id?: string
+      /** Format: uuid */
+      employeeId?: string
+      /** @enum {string} */
+      platform?: 'ANDROID' | 'IOS' | 'WEB'
+      model?: string
+      appVersion?: string
+      /** @enum {string} */
+      status?: 'ACTIVE' | 'PENDING' | 'REVOKED'
+      /** Format: date-time */
+      createdAt?: string
+      /** Format: date-time */
+      lastSeenAt?: string
+      /** Format: date-time */
+      approvedAt?: string
+      /** Format: date-time */
+      revokedAt?: string
     }
     CreateCompanyRequest: {
       legalName: string
@@ -577,6 +775,17 @@ export interface components {
       /** Format: int32 */
       radiusMeters?: number
       inside?: boolean
+    }
+    PageResponsePunchView: {
+      content?: components['schemas']['PunchView'][]
+      /** Format: int32 */
+      page?: number
+      /** Format: int32 */
+      size?: number
+      /** Format: int64 */
+      totalElements?: number
+      /** Format: int32 */
+      totalPages?: number
     }
     PageResponseEmployeeResponse: {
       content?: components['schemas']['EmployeeResponse'][]
@@ -916,6 +1125,59 @@ export interface operations {
       }
     }
   }
+  search: {
+    parameters: {
+      query: {
+        from: string
+        to: string
+        employeeId?: string
+        establishmentId?: string
+        workLocationId?: string
+        flaggedOnly?: boolean
+        page?: number
+        size?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResponsePunchView']
+        }
+      }
+    }
+  }
+  record: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PunchRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PunchView']
+        }
+      }
+    }
+  }
   list_1: {
     parameters: {
       query?: {
@@ -962,7 +1224,7 @@ export interface operations {
       }
     }
   }
-  search: {
+  search_1: {
     parameters: {
       query?: {
         search?: string
@@ -1014,6 +1276,96 @@ export interface operations {
   }
   list_2: {
     parameters: {
+      query: {
+        employeeId: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['DeviceResponse'][]
+        }
+      }
+    }
+  }
+  register: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RegisterDeviceRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['DeviceResponse']
+        }
+      }
+    }
+  }
+  revoke: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['DeviceResponse']
+        }
+      }
+    }
+  }
+  approve: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['DeviceResponse']
+        }
+      }
+    }
+  }
+  list_3: {
+    parameters: {
       query?: never
       header?: never
       path?: never
@@ -1056,7 +1408,7 @@ export interface operations {
       }
     }
   }
-  list_3: {
+  list_4: {
     parameters: {
       query?: never
       header?: never
@@ -1194,7 +1546,7 @@ export interface operations {
       }
     }
   }
-  list_4: {
+  list_5: {
     parameters: {
       query?: {
         employeeId?: string
@@ -1288,6 +1640,51 @@ export interface operations {
         }
         content: {
           '*/*': components['schemas']['GeofenceResult']
+        }
+      }
+    }
+  }
+  get_5: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PunchView']
+        }
+      }
+    }
+  }
+  mine: {
+    parameters: {
+      query?: {
+        from?: string
+        to?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PunchView'][]
         }
       }
     }
