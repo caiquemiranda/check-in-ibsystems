@@ -78,3 +78,14 @@ Cada ocorrência conta uma única vez, mesmo quando mais de um alerta do mesmo g
 | 70–100 | Revisão prioritária |
 
 A pontuação é limitada a 100 e calculada pelo banco a partir dos alertas, em uma coluna gerada (`punch_risk_score`). Assim ela vale também para marcações anteriores e não pode ser alterada. Os pesos são calibrados durante o piloto, por meio de migração. O uso offline legítimo em áreas industriais não caracteriza fraude.
+
+### Análise das ocorrências
+
+Marcações a partir de Atenção (20 pontos) podem ser analisadas por administradores e supervisores, que registram uma decisão e uma justificativa de no mínimo 10 caracteres:
+
+| Decisão | Significado |
+| --- | --- |
+| `LEGITIMATE` | A ocorrência tem explicação e a marcação é considerada regular |
+| `IRREGULAR` | A ocorrência indica irregularidade e deve ser tratada com o RH |
+
+A análise não altera a marcação nem a pontuação. Cada análise é um novo registro na tabela `risk_reviews`, que só aceita inclusão: a mais recente prevalece e as anteriores permanecem no histórico. A pesquisa de marcações filtra por análise pendente ou realizada.
