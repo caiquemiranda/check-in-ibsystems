@@ -4,6 +4,203 @@
  */
 
 export interface paths {
+  '/api/v1/work-locations/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Detalha um local de trabalho */
+    get: operations['get']
+    /** Atualiza um local de trabalho */
+    put: operations['update']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/establishments/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Detalha um estabelecimento */
+    get: operations['get_1']
+    /** Atualiza um estabelecimento */
+    put: operations['update_1']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/employees/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Detalha um funcionário */
+    get: operations['get_2']
+    /** Atualiza um funcionário */
+    put: operations['update_2']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/employees/{id}/password': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Redefine a senha do funcionário e encerra as sessões ativas */
+    put: operations['resetPassword']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/companies/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Detalha uma empresa */
+    get: operations['get_3']
+    /** Atualiza uma empresa */
+    put: operations['update_3']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/clients/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Detalha um cliente */
+    get: operations['get_4']
+    /** Atualiza um cliente */
+    put: operations['update_4']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/work-locations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Lista os locais de trabalho, opcionalmente de um cliente */
+    get: operations['list']
+    put?: never
+    /** Cadastra um local de trabalho */
+    post: operations['create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/establishments': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Lista os estabelecimentos, opcionalmente de uma empresa */
+    get: operations['list_1']
+    put?: never
+    /** Cadastra um estabelecimento */
+    post: operations['create_1']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/employees': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Pesquisa funcionários por nome, CPF ou matrícula */
+    get: operations['search']
+    put?: never
+    /** Cadastra um funcionário e cria o acesso ao aplicativo */
+    post: operations['create_2']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/companies': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Lista as empresas */
+    get: operations['list_2']
+    put?: never
+    /** Cadastra uma empresa */
+    post: operations['create_3']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/clients': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Lista os clientes */
+    get: operations['list_3']
+    put?: never
+    /** Cadastra um cliente */
+    post: operations['create_4']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/refresh': {
     parameters: {
       query?: never
@@ -72,6 +269,58 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/assignments': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Lista os vínculos de um funcionário ou de um local de trabalho */
+    get: operations['list_4']
+    put?: never
+    /** Vincula um funcionário a um local de trabalho */
+    post: operations['assign']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/assignments/{id}/end': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Encerra a vigência de um vínculo */
+    post: operations['end']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/work-locations/{id}/geofence': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Calcula a distância de um ponto ao local e indica se está dentro do raio */
+    get: operations['geofence']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/auth/me': {
     parameters: {
       query?: never
@@ -93,6 +342,184 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    UpdateWorkLocationRequest: {
+      name: string
+      addressLine: string
+      city: string
+      state: string
+      latitude: number
+      longitude: number
+      /** Format: int32 */
+      radiusMeters: number
+      /** Format: date */
+      validFrom: string
+      /** Format: date */
+      validUntil?: string
+      /** @enum {string} */
+      status: 'ACTIVE' | 'INACTIVE'
+    }
+    WorkLocationResponse: {
+      /** Format: uuid */
+      id?: string
+      /** Format: uuid */
+      clientId?: string
+      name?: string
+      addressLine?: string
+      city?: string
+      state?: string
+      latitude?: number
+      longitude?: number
+      /** Format: int32 */
+      radiusMeters?: number
+      /** Format: date */
+      validFrom?: string
+      /** Format: date */
+      validUntil?: string
+      /** @enum {string} */
+      status?: 'ACTIVE' | 'INACTIVE'
+    }
+    UpdateEstablishmentRequest: {
+      name: string
+      cnpj?: string
+      addressLine: string
+      city: string
+      state: string
+      postalCode?: string
+      timeZone: string
+      /** @enum {string} */
+      status: 'ACTIVE' | 'INACTIVE'
+    }
+    EstablishmentResponse: {
+      /** Format: uuid */
+      id?: string
+      /** Format: uuid */
+      companyId?: string
+      name?: string
+      cnpj?: string
+      addressLine?: string
+      city?: string
+      state?: string
+      postalCode?: string
+      timeZone?: string
+      /** @enum {string} */
+      status?: 'ACTIVE' | 'INACTIVE'
+    }
+    UpdateEmployeeRequest: {
+      fullName: string
+      registration: string
+      pis?: string
+      jobTitle: string
+      department?: string
+      /** Format: date */
+      admissionDate: string
+      /** Format: uuid */
+      establishmentId: string
+      /** Format: uuid */
+      supervisorId?: string
+      /** @enum {string} */
+      status: 'ACTIVE' | 'INACTIVE'
+    }
+    EmployeeResponse: {
+      /** Format: uuid */
+      id?: string
+      fullName?: string
+      cpf?: string
+      registration?: string
+      pis?: string
+      jobTitle?: string
+      department?: string
+      /** Format: date */
+      admissionDate?: string
+      /** Format: uuid */
+      establishmentId?: string
+      /** Format: uuid */
+      supervisorId?: string
+      /** @enum {string} */
+      status?: 'ACTIVE' | 'INACTIVE'
+    }
+    ResetPasswordRequest: {
+      password: string
+    }
+    UpdateCompanyRequest: {
+      legalName: string
+      tradeName?: string
+      /** @enum {string} */
+      status: 'ACTIVE' | 'INACTIVE'
+    }
+    CompanyResponse: {
+      /** Format: uuid */
+      id?: string
+      legalName?: string
+      tradeName?: string
+      cnpj?: string
+      /** @enum {string} */
+      status?: 'ACTIVE' | 'INACTIVE'
+    }
+    UpdateClientRequest: {
+      name: string
+      cnpj?: string
+      /** @enum {string} */
+      status: 'ACTIVE' | 'INACTIVE'
+    }
+    ClientResponse: {
+      /** Format: uuid */
+      id?: string
+      name?: string
+      cnpj?: string
+      /** @enum {string} */
+      status?: 'ACTIVE' | 'INACTIVE'
+    }
+    CreateWorkLocationRequest: {
+      /** Format: uuid */
+      clientId: string
+      name: string
+      addressLine: string
+      city: string
+      state: string
+      latitude: number
+      longitude: number
+      /** Format: int32 */
+      radiusMeters: number
+      /** Format: date */
+      validFrom: string
+      /** Format: date */
+      validUntil?: string
+    }
+    CreateEstablishmentRequest: {
+      /** Format: uuid */
+      companyId: string
+      name: string
+      cnpj?: string
+      addressLine: string
+      city: string
+      state: string
+      postalCode?: string
+      timeZone: string
+    }
+    CreateEmployeeRequest: {
+      fullName: string
+      cpf: string
+      registration: string
+      pis?: string
+      jobTitle: string
+      department?: string
+      /** Format: date */
+      admissionDate: string
+      /** Format: uuid */
+      establishmentId: string
+      /** Format: uuid */
+      supervisorId?: string
+      initialPassword: string
+    }
+    CreateCompanyRequest: {
+      legalName: string
+      tradeName?: string
+      cnpj: string
+    }
+    CreateClientRequest: {
+      name: string
+      cnpj?: string
+    }
     RefreshRequest: {
       refreshToken: string
     }
@@ -111,6 +538,57 @@ export interface components {
       identifier: string
       password: string
     }
+    AssignRequest: {
+      /** Format: uuid */
+      employeeId: string
+      /** Format: uuid */
+      workLocationId: string
+      /** Format: date */
+      validFrom: string
+      /** Format: date */
+      validUntil?: string
+    }
+    AssignmentView: {
+      /** Format: uuid */
+      id?: string
+      /** Format: uuid */
+      employeeId?: string
+      employeeName?: string
+      employeeRegistration?: string
+      /** Format: uuid */
+      workLocationId?: string
+      workLocationName?: string
+      clientName?: string
+      /** Format: date */
+      validFrom?: string
+      /** Format: date */
+      validUntil?: string
+      active?: boolean
+    }
+    EndRequest: {
+      /** Format: date */
+      validUntil: string
+    }
+    GeofenceResult: {
+      /** Format: uuid */
+      workLocationId?: string
+      /** Format: double */
+      distanceMeters?: number
+      /** Format: int32 */
+      radiusMeters?: number
+      inside?: boolean
+    }
+    PageResponseEmployeeResponse: {
+      content?: components['schemas']['EmployeeResponse'][]
+      /** Format: int32 */
+      page?: number
+      /** Format: int32 */
+      size?: number
+      /** Format: int64 */
+      totalElements?: number
+      /** Format: int32 */
+      totalPages?: number
+    }
     CurrentUserResponse: {
       /** Format: uuid */
       id?: string
@@ -128,6 +606,500 @@ export interface components {
 }
 export type $defs = Record<string, never>
 export interface operations {
+  get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['WorkLocationResponse']
+        }
+      }
+    }
+  }
+  update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateWorkLocationRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['WorkLocationResponse']
+        }
+      }
+    }
+  }
+  get_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['EstablishmentResponse']
+        }
+      }
+    }
+  }
+  update_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateEstablishmentRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['EstablishmentResponse']
+        }
+      }
+    }
+  }
+  get_2: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['EmployeeResponse']
+        }
+      }
+    }
+  }
+  update_2: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateEmployeeRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['EmployeeResponse']
+        }
+      }
+    }
+  }
+  resetPassword: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResetPasswordRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  get_3: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['CompanyResponse']
+        }
+      }
+    }
+  }
+  update_3: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateCompanyRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['CompanyResponse']
+        }
+      }
+    }
+  }
+  get_4: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ClientResponse']
+        }
+      }
+    }
+  }
+  update_4: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateClientRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ClientResponse']
+        }
+      }
+    }
+  }
+  list: {
+    parameters: {
+      query?: {
+        clientId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['WorkLocationResponse'][]
+        }
+      }
+    }
+  }
+  create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateWorkLocationRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['WorkLocationResponse']
+        }
+      }
+    }
+  }
+  list_1: {
+    parameters: {
+      query?: {
+        companyId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['EstablishmentResponse'][]
+        }
+      }
+    }
+  }
+  create_1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateEstablishmentRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['EstablishmentResponse']
+        }
+      }
+    }
+  }
+  search: {
+    parameters: {
+      query?: {
+        search?: string
+        establishmentId?: string
+        status?: 'ACTIVE' | 'INACTIVE'
+        page?: number
+        size?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['PageResponseEmployeeResponse']
+        }
+      }
+    }
+  }
+  create_2: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateEmployeeRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['EmployeeResponse']
+        }
+      }
+    }
+  }
+  list_2: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['CompanyResponse'][]
+        }
+      }
+    }
+  }
+  create_3: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateCompanyRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['CompanyResponse']
+        }
+      }
+    }
+  }
+  list_3: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ClientResponse'][]
+        }
+      }
+    }
+  }
+  create_4: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateClientRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['ClientResponse']
+        }
+      }
+    }
+  }
   refresh: {
     parameters: {
       query?: never
@@ -218,6 +1190,104 @@ export interface operations {
         }
         content: {
           '*/*': components['schemas']['TokenResponse']
+        }
+      }
+    }
+  }
+  list_4: {
+    parameters: {
+      query?: {
+        employeeId?: string
+        workLocationId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['AssignmentView'][]
+        }
+      }
+    }
+  }
+  assign: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AssignRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['AssignmentView']
+        }
+      }
+    }
+  }
+  end: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EndRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['AssignmentView']
+        }
+      }
+    }
+  }
+  geofence: {
+    parameters: {
+      query: {
+        latitude: number
+        longitude: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          '*/*': components['schemas']['GeofenceResult']
         }
       }
     }
